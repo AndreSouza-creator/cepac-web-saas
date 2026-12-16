@@ -1,6 +1,6 @@
 import c from "../lib/content.json";
 import type { Store } from "../lib/store";
-import { resolve } from "../lib/links";
+import { ig, resolve } from "../lib/links";
 import { FiArrowUpRight } from "react-icons/fi";
 import { Photo } from "./photo";
 import { Carousel } from "./controls";
@@ -98,18 +98,12 @@ export default function Home({ data }: { data: Store }) {
           <h2>{h[32]}</h2>
           <Button name={h[33]} style="red" />
         </div>
-        <div
-          className="gallery"
-          role="region"
-          aria-label="Fotos da comunidade"
-          tabIndex={0}
-        >
-          {["casa", "culto", "templo", "casal", "comunidade", "infantil"].map(
-            (id) => (
-              <Photo id={id} key={id} sizes="(max-width:720px) 45vw, 16vw" />
-            ),
-          )}
-        </div>
+        <iframe
+          title={`Instagram da CEPAC Church (${h[32]})`}
+          src={`${ig}embed/`}
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
       </section>
     </>
   );

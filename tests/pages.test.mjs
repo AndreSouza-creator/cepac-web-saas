@@ -40,6 +40,15 @@ test("rotas, metadados, imagens e conteúdo público", async () => {
   ])
     await assert.rejects(render(route), /404/);
 });
+test("a página inicial incorpora o perfil oficial e mantém o link direto", async () => {
+  const home = await render("/");
+  const frame = home
+    .match(/<iframe[^>]*>/g)
+    ?.find((tag) => tag.includes(`src="${c.links.Instagram}embed/"`));
+  assert.ok(frame);
+  assert.match(frame, /loading="lazy"/);
+  assert.ok(home.includes(`href="${c.links.Instagram}"`));
+});
 test("caminhos de visita, mapa, oração presencial e contato", async () => {
   const home = await render("/");
   for (const url of [

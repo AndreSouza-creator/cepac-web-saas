@@ -18,8 +18,12 @@ import { Photo } from "./photo";
 export function ThemeToggle() {
   function toggle() {
     const root = document.documentElement;
-    const theme =
-      getComputedStyle(root).colorScheme === "dark" ? "light" : "dark";
+    const current =
+      root.dataset.theme ??
+      (window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light");
+    const theme = current === "dark" ? "light" : "dark";
     root.dataset.theme = theme;
     try {
       localStorage.setItem("cepac-theme", theme);
@@ -43,12 +47,25 @@ export function ThemeToggle() {
 export function Menu({ links }: { links: [string, string][] }) {
   const path = usePathname(),
     [open, set] = useState(false),
-    toggle = useRef<HTMLButtonElement>(null);
+    toggle = useRef<HTMLButtonElement>(null),
+    menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event: PointerEvent) {
+      if (!menu.current?.contains(event.target as Node)) set(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
+
   return (
     <div
+      ref={menu}
       className="menu"
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) set(false);
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+          set(false);
       }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -62,7 +79,7 @@ export function Menu({ links }: { links: [string, string][] }) {
         aria-label={open ? "Fechar menu" : "Abrir menu"}
         aria-controls="nav"
         aria-expanded={open}
-        onClick={() => set(!open)}
+        onClick={() => set((current) => !current)}
       >
         {open ? <FiX /> : <FiMenu />}
       </button>
