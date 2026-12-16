@@ -1,0 +1,8 @@
+.env*
+.test-build/
+.pnpm-store/
+*.tsbuildinfo
+img-siteinstitucional/
+CEPAC-Church.png
+/*.html
+/*.md

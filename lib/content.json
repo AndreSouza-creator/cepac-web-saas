@@ -1,0 +1,313 @@
+{
+  "nav": [
+    "Início",
+    "A Igreja",
+    "Ministérios",
+    "Agenda",
+    "Contato"
+  ],
+  "name": "Comunidade Evangélica Palavra Amor e Cruz",
+  "address": "Rua Itata, 102 · Cidade Ademar · São Paulo, SP",
+  "more": [
+    "A Igreja",
+    "Primeira visita",
+    "Ministérios",
+    "Quero participar"
+  ],
+  "stay": [
+    "Agenda",
+    "Mensagens",
+    "Pedido de oração",
+    "Contato"
+  ],
+  "links": {
+    "Como chegar": "https://www.google.com/maps/search/?api=1&query=Rua+Itata+102+Cidade+Ademar+Sao+Paulo+SP",
+    "Instagram": "https://www.instagram.com/cepacchurch/",
+    "YouTube": "https://www.youtube.com/c/cepacchurch",
+    "Dez anos": "https://www.instagram.com/cepacchurch/p/Df25CpwH0hI/",
+    "Igreja cantando": "https://www.instagram.com/cepacchurch/reel/DgghkZux8bd/",
+    "Santidade": "https://www.youtube.com/watch?v=pafPzF4eJS0",
+    "Serviço": "https://www.youtube.com/watch?v=3g-Vn9ZXsJU",
+    "Papel profético": "https://www.youtube.com/watch?v=X8uoRmWkN3Y",
+    "Mudança de endereço": "https://www.instagram.com/cepacchurch/p/Dfmv8voKTGv/",
+    "Domingo": "https://www.instagram.com/cepacchurch/p/DgSw4zZFXvb/",
+    "Tarde da Vitória": "https://www.instagram.com/cepacchurch/p/DgF5Rm3Hw3I/",
+    "Exemplo de horário especial": "https://www.instagram.com/cepacchurch/reel/DgghkZux8bd/"
+  },
+  "pages": {
+    "/": {
+      "title": "CEPAC Church | Igreja na Cidade Ademar, São Paulo",
+      "description": "Conheça a Comunidade Evangélica Palavra Amor e Cruz. Veja os horários dos cultos, planeje sua primeira visita e descubra como chegar à CEPAC.",
+      "body": []
+    },
+    "/visita": {
+      "title": "Primeira visita | CEPAC Church",
+      "description": "Vai visitar a CEPAC? Saiba como é o culto, veja os horários de domingo e encontre o caminho para a Rua Itata, 102, na Cidade Ademar.",
+      "body": [
+        "# Que bom que você vem!",
+        "Pode ser que você já conheça alguém daqui. Pode ser que ainda não conheça ninguém. Quando chegar, fique à vontade para dizer “é minha primeira vez”. Vamos gostar de conhecer você.",
+        "**Ver o caminho ↗ · Falar com a CEPAC**",
+        "### Como é o domingo por aqui?",
+        "Às 9h começa a Escola Bíblica Dominical, que a gente também chama de EBD. É um tempo para abrir a Bíblia, fazer perguntas e aprender juntos.",
+        "Às 10h15 nos reunimos para o culto. Cantamos, oramos e ouvimos uma mensagem da Bíblia. Se você quiser vir direto para o culto, esse é o horário.",
+        "**Ver a programação da semana**",
+        "### Vem com crianças?",
+        "Na Escola Bíblica Dominical, as crianças também aprendem sobre Jesus. Se quiser saber qual turma recebe seu filho ou como funciona a participação das crianças no culto, fale com a gente antes de vir.",
+        "**Conhecer o Infantil · Perguntar sobre as turmas**",
+        "### Como chegar",
+        "Estamos na Rua Itata, 102, na Cidade Ademar, em São Paulo. Se você já conhecia a CEPAC em outro endereço, confira o trajeto até o novo templo antes de sair.",
+        "**Abrir no Google Maps ↗ · Copiar endereço**",
+        "### Antes de sair de casa",
+        "#### Posso ir sozinho?",
+        "Pode, sim. Se quiser companhia para encontrar um lugar ou entender a programação, conte pra gente quando chegar.",
+        "#### E se eu nunca tiver ido a uma igreja evangélica?",
+        "Você pode acompanhar o culto no seu ritmo. Se uma palavra ou uma passagem da Bíblia despertar alguma dúvida, procure a gente depois do culto. Vamos conversar.",
+        "#### Preciso levar uma Bíblia?",
+        "Se tiver uma Bíblia, pode trazer. Se preferir, acompanhe a leitura pelo celular ou simplesmente ouça a mensagem.",
+        "#### Preciso de ajuda para entrar ou me acomodar. Com quem falo?",
+        "Conte pra gente que tipo de apoio você procura. Assim podemos explicar como é o acesso ao templo e o que está disponível para a sua visita.",
+        "**Tirar uma dúvida sobre a visita**",
+        "### Quer conhecer uma mensagem antes de vir?",
+        "Escolhemos algumas ministrações da CEPAC para você ouvir em casa.",
+        "**Assistir às mensagens**"
+      ]
+    },
+    "/a-igreja": {
+      "title": "Quem somos | CEPAC Church",
+      "description": "Conheça a história da CEPAC, o significado de Palavra, Amor e Cruz e a fé que compartilhamos na Cidade Ademar.",
+      "body": [
+        "# Somos a CEPAC",
+        "Nosso nome é Comunidade Evangélica Palavra Amor e Cruz. Somos uma igreja na Cidade Ademar, em São Paulo, e é aqui, entre vizinhos, amigos e famílias, que aprendemos a seguir Jesus juntos.",
+        "**Planeje sua visita · Nossa história**",
+        "### O que nos move",
+        "Expressando o amor de Deus, vivendo Sua palavra e manifestando o poder do Espírito Santo.",
+        "#### Expressando o amor de Deus",
+        "Há dias em que o amor começa com uma pergunta simples. “Como você está?” E continua quando a gente fica para ouvir a resposta. É assim que queremos receber quem chega e cuidar de quem já caminha conosco.",
+        "#### Vivendo Sua palavra",
+        "A Bíblia que abrimos no domingo alcança as escolhas de segunda-feira. O que ouvimos de Jesus muda a maneira como falamos, pedimos perdão e tratamos as pessoas ao nosso redor.",
+        "#### Manifestando o poder do Espírito Santo",
+        "Cremos que o Espírito Santo age em nós também nos dias comuns. Dependemos dEle para orar, servir e obedecer a Jesus, inclusive quando isso nos custa alguma coisa.",
+        "### Nossa história",
+        "# Dez anos e uma casa nova",
+        "Em 2026, celebramos dez anos de CEPAC e inauguramos o templo da Rua Itata. Duas alegrias que nos fizeram olhar para o começo da nossa história e agradecer a Jesus por ter nos sustentado até aqui.",
+        "Quando revemos as fotos, lembramos de quem chegou antes de nós, de quem serviu e de tantas orações que fizemos juntos. Hoje, no novo endereço, queremos conhecer os vizinhos que ainda vão entrar por essa porta.",
+        "**Rever a celebração dos dez anos ↗**",
+        "### Juntos somos Sua casa",
+        "Em Efésios 2:20–22, Paulo descreve uma construção que cresce com cada parte unida às outras. Jesus é a pedra que sustenta e orienta toda a construção. E nós, juntos, somos edificados para ser habitação de Deus pelo Espírito.",
+        "É por isso que a palavra “casa” tem tanto significado para nós. Ela fala de quem nos reúne e de como precisamos uns dos outros.",
+        "**Conheça os ministérios**",
+        "### Quem caminha conosco",
+        "Agradecemos a Deus por quem nos ensina a Palavra, ora conosco e cuida da igreja. Se você gostaria de conversar com a liderança pastoral, fale com a gente.",
+        "**Pedir uma conversa**"
+      ]
+    },
+    "/ministerios": {
+      "title": "Ministérios e equipes | CEPAC Church",
+      "description": "Conheça os ministérios da CEPAC, encontre atividades para sua família e descubra como servir na Cidade Ademar.",
+      "body": [
+        "# Ministérios e equipes da CEPAC",
+        "Antes de o culto começar, alguém já preparou a sala das crianças, testou os microfones e abriu as portas. Quando a semana começa, seguimos juntos, estudando a Bíblia, orando e cuidando uns dos outros.",
+        "### Quer conhecer uma equipe?",
+        "Se um ministério chamou sua atenção, conte pra gente qual foi. Podemos conversar sobre os encontros, o trabalho da equipe e as formas de participar.",
+        "**Falar com a CEPAC**"
+      ]
+    },
+    "/ministerios/infantil": {
+      "title": "Infantil e Escola Bíblica Dominical | CEPAC Church",
+      "description": "Quem é Jesus? Por que a gente ora? O que eu faço quando brigo com um amigo? As perguntas das crianças dão espaço para conversar sobre a Palavra e sobre o que acontece na escola, em casa e entre amigos.",
+      "body": [
+        "# A Bíblia também é para os pequenos",
+        "Quem é Jesus? Por que a gente ora? O que eu faço quando brigo com um amigo? As perguntas das crianças dão espaço para conversar sobre a Palavra e sobre o que acontece na escola, em casa e entre amigos.",
+        "### Domingo de manhã",
+        "Na Escola Bíblica Dominical, as crianças aprendem histórias da Bíblia e conversam sobre como seguir Jesus no dia a dia.",
+        "**Ver horários e endereço**",
+        "### Para pais e responsáveis",
+        "Vem pela primeira vez? Pergunte quais turmas se reúnem no dia da sua visita e onde encontrar a equipe. Se a sua dúvida é sobre o horário do culto, mencione isso na mensagem.",
+        "**Falar sobre a primeira visita com crianças**",
+        "### Quer ajudar a ensinar?",
+        "Cuidar de crianças exige preparo e compromisso. Converse com a liderança para conhecer a rotina e as orientações para quem deseja servir.",
+        "**Conversar sobre servir no Infantil**"
+      ]
+    },
+    "/ministerios/louvor": {
+      "title": "Louvor | CEPAC Church",
+      "description": "Às vezes, a letra de uma canção dá voz à oração que a gente ainda não conseguiu fazer. Em outros domingos, a alegria é tanta que queremos cantar juntos para agradecer a Jesus.",
+      "body": [
+        "# Quando a igreja canta",
+        "Às vezes, a letra de uma canção dá voz à oração que a gente ainda não conseguiu fazer. Em outros domingos, a alegria é tanta que queremos cantar juntos para agradecer a Jesus.",
+        "### Uma canção na boca de todos",
+        "Quem serve na adoração se prepara para que a igreja inteira possa participar. O cuidado com a letra, com os instrumentos e com cada voz tem esse propósito.",
+        "**Ouvir a igreja cantando ↗**",
+        "### Você canta ou toca algum instrumento?",
+        "Conte como a música faz parte da sua caminhada com Jesus. Pergunte à equipe como funciona a preparação de quem serve na adoração.",
+        "**Conversar sobre o Louvor**"
+      ]
+    },
+    "/ministerios/intercessao": {
+      "title": "Intercessão e oração | CEPAC Church",
+      "description": "Há semanas em que temos muito a agradecer. Em outras, precisamos que alguém ore com a gente. Na intercessão, apresentamos a Deus as alegrias e as necessidades uns dos outros.",
+      "body": [
+        "# Oramos uns pelos outros",
+        "Há semanas em que temos muito a agradecer. Em outras, precisamos que alguém ore com a gente. Na intercessão, apresentamos a Deus as alegrias e as necessidades uns dos outros.",
+        "### Tarde da Vitória",
+        "Às segundas-feiras, às 15h, nos reunimos para louvar, ouvir a Palavra e orar. Você pode vir para pedir oração, agradecer ou interceder por alguém.",
+        "**Como chegar ↗ · Pedir oração**",
+        "### Quero aprender a interceder",
+        "Comece orando por uma pessoa que Deus colocou perto de você. Se quiser compartilhar essa caminhada com a igreja, converse com a equipe sobre como participar.",
+        "**Falar sobre intercessão**"
+      ]
+    },
+    "/participar": {
+      "title": "Como participar da CEPAC",
+      "description": "Quer conhecer Jesus, conversar sobre batismo, fazer parte da igreja ou servir? Fale com a gente.",
+      "body": [
+        "# Sobre o que você quer conversar?",
+        "Se você chegou hoje ou já está com a gente há algum tempo, queremos ouvir suas perguntas e conhecer sua história.",
+        "### Quero conhecer Jesus",
+        "Talvez você tenha ouvido uma mensagem e ficado com perguntas. Podemos abrir a Bíblia juntos e conversar sobre quem é Jesus, por que Ele morreu e o que Sua ressurreição significa para nós.",
+        "**Quero conversar sobre Jesus**",
+        "### Quero entender o batismo",
+        "O batismo é uma maneira de declarar publicamente a fé em Jesus. Se você está pensando em se batizar, conte um pouco da sua caminhada e pergunte como funciona a preparação na CEPAC.",
+        "**Conversar sobre batismo**",
+        "### Quero fazer parte da igreja",
+        "Já está vindo aos cultos e quer saber o que significa ser membro da CEPAC? Vamos conversar sobre a fé que compartilhamos e o compromisso de cuidar uns dos outros.",
+        "**Perguntar sobre membresia**",
+        "### Quero servir",
+        "Em Colossenses 3:23, aprendemos a fazer de coração o que fazemos para o Senhor. Se você quer servir, comece conhecendo as pessoas, o trabalho e o compromisso de cada ministério.",
+        "**Explorar ministérios · Quero servir**"
+      ]
+    },
+    "/agenda": {
+      "title": "Cultos, horários e eventos | CEPAC Church",
+      "description": "Confira a Escola Bíblica Dominical, os cultos, a Tarde da Vitória e os próximos encontros da CEPAC na Cidade Ademar.",
+      "body": [
+        "# Quando nos encontramos",
+        "Se você quer estudar a Bíblia, participar de um culto ou ter um tempo de oração com a igreja, veja o que acontece durante a semana.",
+        "### Toda semana"
+      ]
+    },
+    "/agenda/{evento}": {
+      "title": "{nome do evento} | CEPAC Church",
+      "description": "# Tarde da Vitória",
+      "body": []
+    },
+    "/mensagens": {
+      "title": "Mensagens e pregações | CEPAC Church",
+      "description": "Assista a mensagens bíblicas da CEPAC sobre serviço, santidade e vida cristã. Acesse as ministrações no YouTube.",
+      "body": [
+        "# Para ouvir durante a semana",
+        "Qual palavra do domingo ainda está com você? Volte a uma mensagem, abra a Bíblia e pense em uma atitude que pode colocar em prática hoje.",
+        "### Mensagens em destaque",
+        "### Outras mensagens",
+        "No canal da CEPAC, você encontra outras ministrações e registros dos nossos encontros.",
+        "**Abrir o canal da CEPAC no YouTube ↗**",
+        "### Ficou com alguma pergunta?",
+        "Conte qual mensagem você ouviu e o que gostaria de entender melhor.",
+        "**Conversar sobre uma mensagem**"
+      ]
+    },
+    "/oracao": {
+      "title": "Podemos orar com você? | CEPAC Church",
+      "description": "Se você ainda não sabe como explicar o que está vivendo, tudo bem. Um simples “você pode orar comigo?” já é um começo.",
+      "body": [
+        "# Podemos orar com você?",
+        "Se você ainda não sabe como explicar o que está vivendo, tudo bem. Um simples “você pode orar comigo?” já é um começo.",
+        "### Para orar pessoalmente",
+        "Você pode nos procurar ao final do culto ou vir à Tarde da Vitória, segunda-feira às 15h. Compartilhe só o que se sentir à vontade para contar.",
+        "**Ver horários e endereço**"
+      ]
+    },
+    "/contato": {
+      "title": "Contato e endereço | CEPAC Church",
+      "description": "Encontre o endereço da CEPAC na Cidade Ademar, abra a rota até a igreja ou fale com a equipe sobre visitas, batismo e ministérios.",
+      "body": [
+        "# Vamos conversar?",
+        "Quer tirar uma dúvida antes de vir, falar com a liderança ou saber como participar? Escolha o assunto que mais se aproxima do que você precisa.",
+        "### Venha nos visitar",
+        "Rua Itata, 102 · Cidade Ademar · São Paulo, SP",
+        "**Como chegar ↗ · Copiar endereço · Ver horários**",
+        "### Fale com a gente",
+        "**Enviar mensagem no Instagram ↗ · Quero pedir oração**",
+        "Para marcar uma conversa pastoral, basta pedir um contato. Guarde os detalhes pessoais para a conversa."
+      ]
+    }
+  },
+  "home": [
+    "### Bem-vindo à CEPAC Church",
+    "# A igreja do seu bairro",
+    "**Planeje sua visita · Conheça a CEPAC**",
+    "### Efésios 2:20–22",
+    "# Juntos somos Sua casa",
+    "**Nossa história · Conheça os ministérios**",
+    "### Oração",
+    "# Podemos orar com você?",
+    "**Pedir oração · Ver horários**",
+    "### Sobre a CEPAC",
+    "# Uma igreja para chamar de casa",
+    "Na CEPAC, a gente abre a Bíblia, canta, ora e aprende a cuidar uns dos outros. E, quando o culto termina, a Palavra continua com a gente. Em casa, no trabalho e aqui no bairro.",
+    "**Nossa história**",
+    "### Venha nos visitar",
+    "# Horários dos cultos e encontros",
+    "Domingo às 9h · Escola Bíblica Dominical",
+    "Domingo às 10h15 · Culto de celebração",
+    "Segunda-feira às 15h · Tarde da Vitória",
+    "Quarta-feira às 20h · Culto",
+    "Rua Itata, 102 · Cidade Ademar, São Paulo",
+    "**Como chegar ↗ · É minha primeira vez**",
+    "### Agenda",
+    "# Próximos eventos",
+    "**Ver agenda completa**",
+    "# Nesta semana na CEPAC",
+    "Já sabe quando vem nos visitar? Veja o que acontece em cada encontro e escolha um horário para vir.",
+    "**Ver programação semanal**",
+    "### Faça parte",
+    "# Ministérios",
+    "**Infantil · Louvor · Intercessão**",
+    "**Conhecer todos os ministérios**",
+    "### Instagram",
+    "# @cepacchurch",
+    "**Seguir no Instagram ↗**"
+  ],
+  "support": [
+    "### Página não encontrada · 404",
+    "# Não encontramos essa página",
+    "O endereço pode ter mudado. Se você veio procurar os horários dos cultos ou o caminho até a igreja, use os links abaixo.",
+    "**Ver horários · Como chegar ↗ · Voltar ao início**",
+    "### Indisponibilidade temporária",
+    "# Não conseguimos abrir esta página agora",
+    "Tente novamente em alguns instantes. Para conferir um aviso da igreja, visite o Instagram da CEPAC.",
+    "**Tentar novamente · Abrir Instagram ↗**",
+    "### Retornos rápidos",
+    "- Endereço copiado.",
+    "- Não foi possível copiar. Selecione o endereço acima e copie manualmente.",
+    "- Link do encontro copiado.",
+    "- Abrir em nova aba.",
+    "- Fechar aviso.",
+    "- Voltar ao topo."
+  ],
+  "event": [
+    "### Segunda-feira · 15h",
+    "# Tarde da Vitória",
+    "Por quem você gostaria de orar esta semana? Na segunda à tarde, nos reunimos para apresentar nossos pedidos a Deus e agradecer pelo que Ele tem feito entre nós.",
+    "### Como é o encontro?",
+    "Temos um tempo de louvor, ouvimos a Palavra e oramos juntos. Você pode acompanhar as orações mesmo que prefira guardar seu pedido para si.",
+    "### Quando e onde",
+    "Segundas-feiras, às 15h",
+    "CEPAC Church · Rua Itata, 102, Cidade Ademar, São Paulo",
+    "**Abrir rota ↗ · Compartilhar encontro · Voltar à agenda**",
+    "**Adicionar ao calendário · Fazer inscrição ↗**",
+    "- Inscrições encerradas. Para tirar uma dúvida sobre este encontro, fale com a equipe.",
+    "- Nova data. Nosso encontro passou para {data}, às {hora}. Atualize seu calendário.",
+    "- Encontro cancelado. Não vamos nos reunir para {evento} em {data}. Se houver uma nova data, avisaremos aqui.",
+    "- Este encontro já aconteceu. Veja o que vem por aí na CEPAC."
+  ],
+  "agenda": [
+    "**Como chegar ↗ · Planeje sua visita**",
+    "### Encontros especiais",
+    "**Ver detalhes · Limpar filtros**",
+    "Não há encontros especiais cadastrados para este mês. Você pode escolher outro mês ou conferir a programação semanal.",
+    "**Ver todos os encontros**",
+    "Não conseguimos abrir a agenda agora. Confira os avisos mais recentes no Instagram da CEPAC.",
+    "**Tentar novamente · Ver avisos no Instagram ↗**"
+  ]
+}
