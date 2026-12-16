@@ -1,6 +1,6 @@
 # CEPAC Church
 
-Revisão local em português brasileiro com Next.js App Router, React e TypeScript. O site funciona com os dados do repositório. A indexação está desativada. Não há painel, formulários de envio, autenticação ou ferramentas de análise. O mapa do Google só é carregado quando a pessoa pede para vê-lo.
+Revisão local em português brasileiro com Next.js App Router, React e TypeScript. O site público funciona com os dados do repositório. A área de conta usa Supabase Auth. A indexação está desativada. O mapa do Google só é carregado quando a pessoa pede para vê-lo.
 
 ## Executar
 
@@ -41,9 +41,17 @@ O servidor consulta a Data API do Supabase. A tabela cepac usa kind e position p
 - events usa slug único, title, description, photo e start em ISO 8601 com deslocamento de fuso. Reserve tarde-da-vitoria para o encontro recorrente. Informe end para liberar o Google Agenda, registration para inscrição e location e map se o encontro ocorrer em outro local. Use status closed, cancelled ou rescheduled conforme necessário. Só marque published após confirmação. A listagem considera o instante de início como limite para eventos futuros.
 - ministries e messages seguem o formato do arquivo inicial. Preserve a ordem dos temas e os links oficiais.
 
+## Autenticação
+
+Configure `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no servidor e habilite o provedor de e-mail em Supabase Auth. Sem essas variáveis, o site público continua disponível e o login fica indisponível.
+
+O link **Minha conta** no rodapé leva a `/conta`. A página valida o usuário com `getUser()` e redireciona visitantes sem sessão para `/login`. O formulário aceita contas existentes com e-mail e senha. A equipe pode criar usuários em **Authentication → Users**. Para restringir o cadastro à equipe, desative **Allow new users to sign up** no projeto Supabase. A ausência de um formulário de cadastro não bloqueia a API.
+
+As ações de servidor gravam cookies HttpOnly. O proxy renova a sessão nas rotas de acesso e conta. Sair encerra a sessão atual. O login não concede permissão para editar o conteúdo institucional.
+
 ## Verificação
 
-Oito testes passaram e a compilação de produção foi concluída. Os testes verificam a renderização das rotas em memória, os links de visita e mapa, os 37 ministérios, as mensagens, os horários excepcionais, a agenda vazia, a falha simulada e recuperação, as ações de eventos e a lógica do carrossel. Não houve conexão a um Supabase real. A revisão no navegador ficou bloqueada. Consulte [o roteiro visual](design-qa.md).
+Execute `pnpm test` e `pnpm build`. A suíte simula o Supabase Auth para testar acesso sem sessão, senha inválida, login, renovação e saída. Para validar com uma conta de teste confirmada, abra `/conta`, entre, recarregue a página e confira o e-mail. Saia e confirme que abrir `/conta` novamente exige login. Consulte [o roteiro visual](design-qa.md).
 
 ## Antes de publicar
 

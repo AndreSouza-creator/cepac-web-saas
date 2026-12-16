@@ -64,6 +64,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <strong>Fique por perto</strong>
+              <a href="/conta">Minha conta</a>
               {c.stay.map((n) => (
                 <a key={n} href={resolve(n)}>
                   {n}
