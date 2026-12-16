@@ -36,3 +36,19 @@ export async function logout() {
   if (!result || result.error) redirect("/conta?erro=sair");
   redirect("/login");
 }
+
+export async function socialLogin(provider: "google" | "apple") {
+  const client = await sessionClient(true);
+  const origin = process.env.SITE_URL;
+  if (!client || !origin || !["google", "apple"].includes(provider))
+    redirect("/login?erro=provedor");
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: new URL("/conta/vincular", origin).href,
+      skipBrowserRedirect: true,
+    },
+  });
+  if (!data.url || error) redirect("/login?erro=provedor");
+  redirect(data.url);
+}

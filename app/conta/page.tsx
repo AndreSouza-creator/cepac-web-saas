@@ -17,6 +17,9 @@ export default async function Account({
     <section className="account">
       <h1>Minha conta</h1>
       <p>{user.email}</p>
+      <a className="btn" href="/conta/louvor">
+        Escalas e ministérios →
+      </a>
       <form action={logout}>
         {(await searchParams).erro === "sair" && (
           <p role="alert">Não foi possível sair. Tente novamente.</p>

@@ -61,3 +61,16 @@ Execute `pnpm test` e `pnpm build`. A suíte simula o Supabase Auth para testar 
 4. Revisar as descrições e o agrupamento de GC, Moriah, CDV e Partir do Pão.
 5. Definir responsáveis pelos canais, acesso, retenção e aviso de privacidade antes de qualquer coleta. Manter pedidos de oração fora do contato geral.
 6. Confirmar o destino da Área de Obreiros e as datas de eventos especiais. Validar a revisão visual e a integração com o banco antes de liberar a publicação.
+
+## Escalas e ministérios
+
+Acesse **Minha conta → Escalas e ministérios** em `/conta/louvor`. No primeiro acesso, entre com um convite ou crie um ministério isolado. A conta que cria o grupo se torna administradora dele. Não há cadastro automático de integrantes das imagens de referência.
+
+Em um banco novo, aplique `supabase/louvor.sql` uma única vez com o proprietário do banco. Mantenha o esquema `cepac_louvor` privado, fora da lista de esquemas expostos. O cliente usa a chave pública existente. As tabelas privadas têm RLS sem acesso direto e as funções verificam identidade, ministério, perfil e módulos. Os dados de cada ministério ficam em um documento JSONB com revisão para evitar sobrescritas concorrentes. O mural é atualizado pelo botão de recarregar. Para executar as asserções SQL, rode `tests/louvor.sql` entre `begin;` e `rollback;` na mesma conexão.
+
+- Em **Ministério → Perfis e permissões**, edite Membro e Líder ou crie outros perfis. Os convites duram sete dias e atribuem o perfil Membro. Atribua perfis, funções e equipes em **Membros**. Somente administradores podem promover administradores ou alterar permissões. Um administrador não pode remover o próprio acesso.
+- Os módulos de escalas, repertório e mensagens podem ser desativados para todos. A lixeira requer também permissão de edição para restaurar. Alterar o horário ou a data reinicia as confirmações.
+- Importe até 200 músicas por arquivo TXT, TSV ou CSV simples, sem aspas, delimitado por tabulação ou ponto e vírgula. Use as colunas título, artista, tom, vídeo e classificação. O Deezer é consultado apenas mediante busca. Para enviar uma música com letra ao editor do Holyrics, ative o [API Server local](https://github.com/holyrics/Scripts/blob/main/ApiPopupCreateSong.md) na porta 8091 e permita o acesso local no navegador.
+- Os tokens de **Ministério → Holyrics e tokens de API** duram 90 dias. Use `GET /api/louvor` com `Authorization: Bearer TOKEN`. A resposta contém músicas e roteiros, sem membros, respostas ou mensagens. Trate o token como segredo e revogue-o ao encerrar o uso.
+- Para login social, configure os provedores Google e Apple no Supabase Auth, a vinculação manual, a origem confiável `SITE_URL` no servidor e a URL de retorno `/conta/vincular` nessa origem. Confira a [configuração de vinculação](https://supabase.com/docs/guides/auth/auth-identity-linking). Sem essa configuração use e-mail e senha.
+- A integração com WhatsApp abre a conversa ou o compartilhamento para confirmação. A agenda permite adicionar uma escala ao Google ou exportar as próprias escalas em iCalendar pelo perfil. Os eventos usam o fuso de São Paulo e duração padrão de uma hora. A exportação não sincroniza alterações. O número de WhatsApp informado fica disponível para membros com acesso ao diretório.
