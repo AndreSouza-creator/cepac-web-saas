@@ -7,11 +7,38 @@ import {
   FiArrowRight,
   FiArrowUpRight,
   FiMenu,
+  FiMoon,
+  FiSun,
   FiX,
 } from "react-icons/fi";
 import { FaPause, FaPlay } from "react-icons/fa6";
 import type { Highlight } from "../lib/store";
 import { Photo } from "./photo";
+
+export function ThemeToggle() {
+  function toggle() {
+    const root = document.documentElement;
+    const theme =
+      getComputedStyle(root).colorScheme === "dark" ? "light" : "dark";
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("cepac-theme", theme);
+    } catch {
+      // A escolha ainda vale nesta página se o navegador bloquear o armazenamento.
+    }
+  }
+
+  return (
+    <button type="button" className="theme-toggle" onClick={toggle}>
+      <span className="to-dark" aria-label="Ativar tema escuro" role="img">
+        <FiMoon aria-hidden="true" />
+      </span>
+      <span className="to-light" aria-label="Ativar tema claro" role="img">
+        <FiSun aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
 
 export function Menu({ links }: { links: [string, string][] }) {
   const path = usePathname(),

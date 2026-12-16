@@ -1,16 +1,32 @@
 :root {
-  --red: #bd302d;
-  --ink: #141414;
-  --warm: #f7f5f2;
-  --line: #ddd;
+  color-scheme: light;
+  --surface: light-dark(white, #141414);
+  --red: light-dark(#bd302d, #ff8983);
+  --warm: light-dark(#f7f5f2, #222120);
+  --line: light-dark(#ddd, #454545);
   --font: "Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --logo-filter: brightness(0) invert(1);
+    --to-dark: none;
+    --to-light: block;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --logo-filter: brightness(0) invert(1);
+  --to-dark: none;
+  --to-light: block;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  color: var(--ink);
+  color: light-dark(#141414, #f7f5f2);
+  background: var(--surface);
   font: 500 18px/1.55 var(--font);
 }
 .wrap {
@@ -41,7 +57,7 @@ svg {
   position: absolute;
   top: -100px;
   left: 10px;
-  background: white;
+  background: var(--surface);
   padding: 12px;
   z-index: 10;
 }
@@ -51,7 +67,7 @@ svg {
 header {
   position: relative;
   z-index: 5;
-  background: white;
+  background: var(--surface);
 }
 header .wrap {
   height: 92px;
@@ -75,7 +91,32 @@ img {
   object-fit: cover;
 }
 .logo img {
+  filter: var(--logo-filter, none);
   height: auto;
+}
+.theme-toggle {
+  position: absolute;
+  right: max(6.66667%, calc(50% - 624px));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-size: 20px;
+}
+.theme-toggle:hover {
+  background: var(--warm);
+  color: var(--red);
+}
+.theme-toggle span {
+  line-height: 1;
+}
+.to-dark {
+  display: var(--to-dark, block);
+}
+.to-light {
+  display: var(--to-light, none);
 }
 .menu button {
   display: none;
@@ -120,7 +161,7 @@ h3 {
   letter-spacing: -0.035em;
 }
 p {
-  color: #505050;
+  color: light-dark(#505050, #c6c6c6);
   max-width: 64ch;
   margin: 1.1em 0 1.5em;
   font-size: clamp(18px, 1.45vw, 21px);
@@ -169,17 +210,21 @@ p {
   border-radius: 40px;
   min-height: 54px;
   padding: 13px 24px;
-  background: var(--ink);
+  background: #141414;
   color: white;
   border: 1px solid transparent;
   text-align: center;
+}
+.btn:not(.red, .outline, :hover) {
+  background: light-dark(#141414, #f7f5f2);
+  color: light-dark(white, #141414);
 }
 .btn svg {
   font-size: 23px;
   stroke-width: 1.6;
 }
 .red {
-  background: var(--red);
+  background: #bd302d;
 }
 .outline {
   background: transparent;
@@ -188,7 +233,7 @@ p {
 }
 .hero,
 .dark {
-  background: var(--ink);
+  background: #141414;
   color: white;
 }
 .hero {
@@ -333,7 +378,7 @@ p {
   right: -8px;
   width: 54%;
   height: 76%;
-  border: 9px solid white;
+  border: 9px solid var(--surface);
   border-radius: 22px;
 }
 .casa img {
@@ -433,7 +478,7 @@ p {
 }
 .feature svg {
   background: white;
-  color: var(--ink);
+  color: #141414;
   border-radius: 50%;
   padding: 10px;
   width: 44px;
@@ -542,7 +587,7 @@ input {
 #temas a:hover,
 .btn:hover,
 .arrows button:hover {
-  background: var(--red);
+  background: #bd302d;
   color: white;
   border-color: transparent;
 }
@@ -553,7 +598,7 @@ input {
 .hero .outline:hover,
 .arrows button:hover {
   background: white;
-  color: var(--ink);
+  color: #141414;
 }
 .topic {
   border-bottom: 1px solid var(--line);
@@ -595,7 +640,7 @@ input {
   position: fixed;
   bottom: 24px;
   left: 5%;
-  background: var(--ink);
+  background: #141414;
   color: white;
   padding: 14px 22px;
   border-radius: 14px;
@@ -676,6 +721,7 @@ input {
 @media (max-width: 1100px) {
   header .wrap {
     justify-content: flex-end;
+    padding-right: 64px;
   }
   .times,
   .about,
@@ -701,6 +747,12 @@ input {
 @media (max-width: 900px) {
   header .wrap {
     height: 78px;
+    padding-right: 0;
+  }
+  .theme-toggle {
+    position: static;
+    order: -1;
+    margin-right: 10px;
   }
   .menu button {
     display: flex;
@@ -712,7 +764,7 @@ input {
     display: none;
     position: absolute;
     inset: 100% 0 auto;
-    background: white;
+    background: var(--surface);
     padding: 8px 6.66% 24px;
   }
   .menu nav.open {

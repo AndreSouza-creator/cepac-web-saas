@@ -1,7 +1,7 @@
 import "./site.css";
 import c from "../lib/content.json";
 import { resolve, maps, ig } from "../lib/links";
-import { Menu } from "./controls";
+import { Menu, ThemeToggle } from "./controls";
 import { FiArrowUp, FiArrowUpRight } from "react-icons/fi";
 export const metadata = {
   icons: { icon: "/mobile.webp" },
@@ -19,7 +19,17 @@ function Logo() {
 }
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try {
+              const theme = localStorage.getItem("cepac-theme");
+              if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+            } catch {}`,
+          }}
+        />
+      </head>
       <body id="topo">
         <a className="skip" href="#conteudo">
           Ir para o conteúdo
@@ -28,6 +38,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="wrap">
             <Logo />
             <Menu links={c.nav.map((n) => [n, resolve(n)])} />
+            <ThemeToggle />
           </div>
         </header>
         <main id="conteudo" tabIndex={-1}>
