@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { sessionClient } from "../../../lib/session";
 import Ministry from "./ministry";
-import "./louvor.css";
 export const metadata = { title: "Escalas e ministérios | CEPAC Church" };
 export default async function Page({
   searchParams,

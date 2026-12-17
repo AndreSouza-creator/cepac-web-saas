@@ -18,9 +18,11 @@ import {
 
 import { connect } from "./actions";
 export function Profile({
+  edit,
   email,
   providers,
 }: {
+  edit: boolean;
   email: string;
   providers: string[];
 }) {
@@ -41,7 +43,7 @@ export function Profile({
         </p>
         <p>{m.jobs.join(", ")}</p>
         {can("profile") && (
-          <details>
+          <details open={edit}>
             <summary>Editar perfil e indisponibilidade</summary>
             <Form save={(v) => run("profile", { ...v, away })}>
               <Field name="name" label="Nome" required value={m.name} />

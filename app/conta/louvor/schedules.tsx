@@ -1,3 +1,4 @@
+import { FiThumbsUp, FiMusic, FiMessageSquare } from "react-icons/fi";
 import { useState } from "react";
 import { monthDays, safeLink, type Scale } from "../../../lib/louvor";
 import { Avatar, Delete, Field, Form, localDate, useMinistry } from "./shared";
@@ -44,9 +45,11 @@ export function Messages({ scale }: { scale?: string }) {
 export function Schedules({
   today,
   mine = false,
+  seeAll,
 }: {
   today: string;
   mine?: boolean;
+  seeAll?: () => void;
 }) {
   const { d, can } = useMinistry();
   const [day, setDay] = useState(today);
@@ -94,6 +97,80 @@ export function Schedules({
         back={() => select("")}
         edit={() => edit(true)}
       />
+    );
+  function renderEvent([key, s]: [string, Scale]) {
+    const ids = Object.keys(s.people);
+    const { weekday, month, relative } = dateLabel(s.date, today);
+    const label = weekday + ", " + Number(s.date.slice(-2)) + " " + month;
+    return (
+      <button className="card event" key={key} onClick={() => select(key)}>
+        <span className="event-line">
+          <span>
+            {list && label + " · "}
+            {s.time}
+          </span>
+          {list && <span className="relative-day">{relative}</span>}
+        </span>
+        <span className="event-name">{s.title}</span>
+        <span className="event-line">
+          <span>
+            {Object.hasOwn(s.people, d.uid)
+              ? s.people[d.uid] || "Equipe"
+              : "Você não participa"}
+          </span>
+          <span>
+            {ids.slice(0, 5).map((uid) => (
+              <Avatar key={uid} person={d.members?.[uid]} />
+            ))}
+            {ids.length > 5 && (
+              <span className="avatar">+{ids.length - 5}</span>
+            )}
+          </span>
+        </span>
+        <span className="event-line">
+          <span className="counts">
+            <span title="Confirmados">
+              <FiThumbsUp />{" "}
+              {ids.filter((uid) => s.answers[uid] === "Confirmado").length}/
+              {ids.length}
+            </span>
+            {can("songs") && (
+              <span title="Músicas">
+                <FiMusic /> {s.songs.length}
+              </span>
+            )}
+            {can("chat") && (
+              <span title="Comentários">
+                <FiMessageSquare />{" "}
+                {
+                  Object.values(d.chat ?? {}).filter((m) => m.scale === key)
+                    .length
+                }
+              </span>
+            )}
+          </span>
+          {ids.includes(d.uid) && (
+            <strong data-confirmed={s.answers[d.uid] === "Confirmado"}>
+              {s.answers[d.uid] || "Pendente"}
+            </strong>
+          )}
+        </span>
+      </button>
+    );
+  }
+  if (seeAll)
+    return (
+      <>
+        <div className="dash-heading">
+          <h2>
+            Minhas escalas <span>{visible.length}</span>
+          </h2>
+          <button onClick={seeAll}>Ver todas</button>
+        </div>
+        <p className="subtitle">Próximas</p>
+        {!visible.length && <p>Nenhuma escala neste período.</p>}
+        <div className="upcoming">{visible.slice(0, 3).map(renderEvent)}</div>
+      </>
     );
   return (
     <>
@@ -174,39 +251,28 @@ export function Schedules({
         </>
       )}
       {!visible.length && <p>Nenhuma escala neste período.</p>}
-      {visible.map(([key, s]) => {
-        const ids = Object.keys(s.people);
-        return (
-          <button className="card event" key={key} onClick={() => select(key)}>
-            <small>
-              {list && localDate(s.date) + " · "}
-              {s.time}
-            </small>
-            <h2>{s.title}</h2>
-            <div className="row">
-              {s.people[d.uid] || "Equipe"}
-              <span>
-                {ids.slice(0, 4).map((uid) => (
-                  <Avatar key={uid} person={d.members?.[uid]} />
-                ))}
-                {ids.length > 4 && " +" + (ids.length - 4)}
-              </span>
-            </div>
-            <div className="row">
-              <span>
-                {ids.filter((uid) => s.answers[uid] === "Confirmado").length}/
-                {ids.length} confirmados{" "}
-                {can("songs") && " · ♫ " + s.songs.length}
-              </span>
-              {ids.includes(d.uid) && (
-                <strong>{s.answers[d.uid] || "Pendente"}</strong>
-              )}
-            </div>
-          </button>
-        );
-      })}
+      {visible.map(renderEvent)}
     </>
   );
+}
+function dateLabel(day: string, today: string) {
+  const date = new Date(day + "T12:00");
+  const delta = (Date.parse(day) - Date.parse(today)) / 86400000;
+  return {
+    weekday: date
+      .toLocaleDateString("pt-BR", { weekday: "long" })
+      .replace("-feira", ""),
+    month: date
+      .toLocaleDateString("pt-BR", {
+        month: "short",
+        year: day.slice(0, 4) !== today.slice(0, 4) ? "numeric" : undefined,
+      })
+      .replace(".", ""),
+    relative: new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" }).format(
+      delta,
+      "day",
+    ),
+  };
 }
 function Editor({
   id,
