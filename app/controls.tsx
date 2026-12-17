@@ -100,6 +100,14 @@ export function Menu({ links }: { links: [string, string][] }) {
             {name}
           </a>
         ))}
+        <a
+          className="btn member-link"
+          href="/conta"
+          onClick={() => set(false)}
+          aria-current={path === "/conta" ? "page" : undefined}
+        >
+          Área do membro
+        </a>
       </nav>
     </div>
   );

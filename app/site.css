@@ -87,15 +87,11 @@ header .wrap {
   height: 92px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
 }
 .logo {
   display: block;
   width: 196px;
-}
-header .logo {
-  position: absolute;
-  left: max(6.66667%, calc(50% - 624px));
 }
 picture,
 img {
@@ -109,8 +105,6 @@ img {
   height: auto;
 }
 .theme-toggle {
-  position: absolute;
-  right: max(6.66667%, calc(50% - 624px));
   display: grid;
   place-items: center;
   width: 44px;
@@ -137,16 +131,20 @@ img {
 }
 .menu nav {
   display: flex;
-  gap: clamp(28px, 3.6vw, 52px);
+  align-items: center;
+  gap: clamp(16px, calc(6vw - 42px), 44px);
   font-weight: 650;
   letter-spacing: -0.035em;
 }
-.menu a {
+.menu .member-link {
+  min-height: 44px;
+  padding: 9px 18px;
+}
+.menu a:not(.member-link) {
   padding: 7px 0;
   border-bottom: 2px solid transparent;
 }
-.menu a[aria-current],
-.menu a:hover {
+.menu a:not(.member-link):is([aria-current], :hover) {
   color: var(--red);
   border-color: currentColor;
 }
@@ -729,9 +727,8 @@ input {
   }
 }
 @media (max-width: 1100px) {
-  header .wrap {
-    justify-content: flex-end;
-    padding-right: 64px;
+  .menu nav {
+    font-size: 16px;
   }
   .times,
   .about,
@@ -757,12 +754,13 @@ input {
 @media (max-width: 900px) {
   header .wrap {
     height: 78px;
-    padding-right: 0;
   }
   .theme-toggle {
-    position: static;
-    order: -1;
+    margin-left: auto;
     margin-right: 10px;
+  }
+  .menu {
+    order: 1;
   }
   .menu button {
     display: flex;
@@ -772,6 +770,7 @@ input {
   }
   .menu nav {
     display: none;
+    font-size: inherit;
     position: absolute;
     inset: 100% 0 auto;
     background: var(--surface);
@@ -831,9 +830,6 @@ input {
 @media (max-width: 720px) {
   .wrap {
     width: 88%;
-  }
-  header .logo {
-    left: 6%;
   }
   header .wrap {
     height: 72px;
