@@ -43,6 +43,9 @@ export type Scale = {
   date: string;
   time: string;
   details: string;
+  published?: "yes" | "no";
+  confirmation?: "yes" | "no";
+  palette?: string;
   people: Record<string, string>;
   answers: Record<string, string>;
   absent: string[];
@@ -180,4 +183,26 @@ export function calendarFile(
       return out;
     })
     .join("\r\n");
+}
+
+export function suggestScale(data: MinistryData, date: string) {
+  const past = Object.values(data.scales ?? {})
+    .filter((s) => !s.deleted && s.date < date && s.published !== "no")
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const weekday = (day: string) => new Date(day + "T12:00").getDay();
+  const source = past.find((s) => weekday(s.date) === weekday(date)) ?? past[0];
+  if (!source) return;
+  const people = Object.fromEntries(
+    Object.entries(source.people).filter(
+      ([id]) =>
+        data.members?.[id] &&
+        !data.members[id].away?.includes(date) &&
+        !source.absent.includes(id) &&
+        source.answers[id] !== "Recusado",
+    ),
+  );
+  const songs = source.songs.filter(
+    (id) => data.songs?.[id] && !data.songs[id].deleted,
+  );
+  return { people, songs, source: source.date };
 }

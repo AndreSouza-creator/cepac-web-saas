@@ -1,3 +1,10 @@
+import { readPlatform, readPersonal } from "../lib/site-settings";
+import {
+  appearanceStyle,
+  original,
+  resolveAppearance,
+} from "../lib/appearance";
+import { Logo } from "./logo";
 import "./site.css";
 import c from "../lib/content.json";
 import { resolve, maps, ig } from "../lib/links";
@@ -7,25 +14,32 @@ export const metadata = {
   icons: { icon: "/mobile.webp" },
   robots: { index: false, follow: false },
 };
-function Logo() {
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [defaults, personal] = await Promise.all([
+    readPlatform(),
+    readPersonal(),
+  ]);
+  const style = resolveAppearance(defaults ?? original, personal ?? original);
   return (
-    <a className="logo" href="/" aria-label="CEPAC Church, início">
-      <picture>
-        <source media="(max-width: 480px)" srcSet="/mobile.webp" />
-        <img alt="CEPAC Church" src="/logo.webp" />
-      </picture>
-    </a>
-  );
-}
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html
+      style={appearanceStyle(style)}
+      data-theme={
+        style.theme === "system" ? undefined : (style.theme ?? undefined)
+      }
+      data-profile={personal ? "true" : undefined}
+      lang="pt-BR"
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `try {
               const theme = localStorage.getItem("cepac-theme");
-              if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+              if (!document.documentElement.dataset.profile && (theme === "dark" || theme === "light")) document.documentElement.dataset.theme = theme;
             } catch {}`,
           }}
         />
@@ -64,7 +78,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <strong>Fique por perto</strong>
-              <a href="/conta">Minha conta</a>
+              <a href="/conta/louvor">Área do membro</a>
               {c.stay.map((n) => (
                 <a key={n} href={resolve(n)}>
                   {n}

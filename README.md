@@ -45,9 +45,22 @@ O servidor consulta a Data API do Supabase. A tabela cepac usa kind e position p
 
 Configure `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no servidor e habilite o provedor de e-mail em Supabase Auth. Sem essas variáveis, o site público continua disponível e o login fica indisponível.
 
-O link **Minha conta** no rodapé leva a `/conta`. A página valida o usuário com `getUser()` e redireciona visitantes sem sessão para `/login`. O formulário aceita contas existentes com e-mail e senha. A equipe pode criar usuários em **Authentication → Users**. Para restringir o cadastro à equipe, desative **Allow new users to sign up** no projeto Supabase. A ausência de um formulário de cadastro não bloqueia a API.
+O link **Área do membro** no menu e no rodapé leva a `/conta/louvor`. O endereço antigo `/conta` redireciona para o mesmo destino. A página valida o usuário com `getUser()` e redireciona visitantes sem sessão para `/login`. O formulário aceita contas existentes com e-mail e senha. A equipe pode criar usuários em **Authentication → Users**. Para restringir o cadastro à equipe, desative **Allow new users to sign up** no projeto Supabase. A ausência de um formulário de cadastro não bloqueia a API.
 
 As ações de servidor gravam cookies HttpOnly. O proxy renova a sessão nas rotas de acesso e conta. Sair encerra a sessão atual. O login não concede permissão para editar o conteúdo institucional.
+
+## Aparência
+
+Em um novo projeto Supabase, execute uma vez `supabase/appearance.sql` e depois `supabase/profile-appearance.sql`. Para habilitar **Perfil → Padrões da plataforma**, substitua o UUID abaixo pelo da conta confirmada e execute com acesso administrativo.
+
+```sql
+insert into public.cepac_superadmins (user_id)
+select id from auth.users
+where id = '<UUID>'::uuid and email_confirmed_at is not null
+on conflict do nothing;
+```
+
+Em **Perfil → Minha aparência**, cada pessoa pode escolher o tema, as cores de destaque e dos botões e o raio dos cantos de 0 a 64 px. **Herdar** acompanha o padrão global daquele campo. **Usar padrões da plataforma** restaura a herança de todos os campos após salvar. **Restaurar originais** no painel da plataforma recupera o visual institucional. Administrar um ministério não concede o papel de superadmin.
 
 ## Verificação
 
@@ -64,9 +77,9 @@ Execute `pnpm test` e `pnpm build`. A suíte simula o Supabase Auth para testar 
 
 ## Escalas e ministérios
 
-Acesse **Minha conta → Escalas e ministérios** em `/conta/louvor`. No primeiro acesso, entre com um convite ou crie um ministério isolado. A conta que cria o grupo se torna administradora dele. Não há cadastro automático de integrantes das imagens de referência.
+Acesse **Área do membro** em `/conta/louvor`. No primeiro acesso, entre com um convite ou crie um ministério isolado. A conta que cria o grupo se torna administradora dele. Não há cadastro automático de integrantes das imagens de referência.
 
-Em um banco novo, aplique `supabase/louvor.sql` uma única vez com o proprietário do banco. Mantenha o esquema `cepac_louvor` privado, fora da lista de esquemas expostos. O cliente usa a chave pública existente. As tabelas privadas têm RLS sem acesso direto e as funções verificam identidade, ministério, perfil e módulos. Os dados de cada ministério ficam em um documento JSONB com revisão para evitar sobrescritas concorrentes. O mural é atualizado pelo botão de recarregar. Para executar as asserções SQL, rode `tests/louvor.sql` entre `begin;` e `rollback;` na mesma conexão.
+Para instalar ou atualizar o módulo de louvor (inclusive rascunhos e recorrência), aplique `supabase/louvor.sql` em uma transação com o proprietário do banco. Mantenha o esquema `cepac_louvor` privado, fora da lista de esquemas expostos. O cliente usa a chave pública existente. As tabelas privadas têm RLS sem acesso direto e as funções verificam identidade, ministério, perfil e módulos. Os dados de cada ministério ficam em um documento JSONB com revisão para evitar sobrescritas concorrentes. O mural é atualizado pelo botão de recarregar. Para executar as asserções SQL, rode `tests/louvor.sql` entre `begin;` e `rollback;` na mesma conexão.
 
 - Em **Ministério → Perfis e permissões**, edite Membro e Líder ou crie outros perfis. Os convites duram sete dias e atribuem o perfil Membro. Atribua perfis, funções e equipes em **Membros**. Somente administradores podem promover administradores ou alterar permissões. Um administrador não pode remover o próprio acesso.
 - Os módulos de escalas, repertório e mensagens podem ser desativados para todos. A lixeira requer também permissão de edição para restaurar. Alterar o horário ou a data reinicia as confirmações.

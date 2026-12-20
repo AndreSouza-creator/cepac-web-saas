@@ -11,7 +11,7 @@ export default async function Login({
   searchParams: Promise<{ erro?: string }>;
 }) {
   const client = await sessionClient();
-  if ((await client?.auth.getUser())?.data.user) redirect("/conta");
+  if ((await client?.auth.getUser())?.data.user) redirect("/conta/louvor");
 
   return (
     <section className="account">

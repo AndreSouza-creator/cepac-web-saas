@@ -23,6 +23,8 @@ export function Field({
   type = "text",
   required = false,
   options,
+  selected,
+  onSelect,
 }: {
   name: string;
   label: string;
@@ -30,13 +32,23 @@ export function Field({
   type?: string;
   required?: boolean;
   options?: string[];
+  selected?: string;
+  onSelect?: (value: string) => void;
 }) {
-  const props = { name, defaultValue: value || "", required };
+  const props = {
+    name,
+    defaultValue: selected === undefined ? value || "" : undefined,
+    required,
+  };
   return (
     <label>
       {label}
       {options ? (
-        <select {...props}>
+        <select
+          {...props}
+          value={selected}
+          onChange={onSelect ? (e) => onSelect(e.target.value) : undefined}
+        >
           <option value="">Selecionar</option>
           {options.map((x) => (
             <option key={x}>{x}</option>

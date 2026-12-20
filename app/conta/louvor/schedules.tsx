@@ -1,60 +1,53 @@
-import { FiThumbsUp, FiMusic, FiMessageSquare } from "react-icons/fi";
-import { useState } from "react";
-import { monthDays, safeLink, type Scale } from "../../../lib/louvor";
-import { Avatar, Delete, Field, Form, localDate, useMinistry } from "./shared";
+import {
+  FiCalendar,
+  FiGrid,
+  FiList,
+  FiColumns,
+  FiPlus,
+  FiInfo,
+  FiClock,
+  FiUsers,
+  FiEdit,
+  FiZap,
+  FiEye,
+  FiRepeat,
+  FiType,
+  FiAlignLeft,
+  FiArrowLeft,
+  FiCheck,
+  FiChevronRight,
+  FiThumbsUp,
+  FiMusic,
+  FiMessageSquare,
+} from "react-icons/fi";
+import { useState, useRef } from "react";
+import { suggestScale, safeLink, type Scale } from "../../../lib/louvor";
+import { Avatar, Delete, localDate, useMinistry } from "./shared";
 import { SongRow } from "./songs";
-export function Messages({ scale }: { scale?: string }) {
-  const { d, can, run } = useMinistry();
-  const [text, setText] = useState("");
-  const list = Object.entries(d.chat || {})
-    .filter(([, x]) => x.scale === scale || (!scale && !x.scale))
-    .sort((a, b) => a[1].created.localeCompare(b[1].created));
-  return (
-    <div className="card">
-      <h2>{scale ? "Comentários" : "Mural do ministério"}</h2>
-      {!list.length && <p>Nenhuma mensagem ainda.</p>}
-      {list.map(([id, x]) => (
-        <div key={id}>
-          <strong>{d.members?.[x.author]?.name || "Ex-membro"}</strong>
-          <small>
-            {new Date(x.created).toLocaleString("pt-BR", {
-              timeZone: "America/Sao_Paulo",
-            })}
-          </small>
-          <pre>{x.text}</pre>
-        </div>
-      ))}
-      {can("post") && (
-        <Form
-          label="Enviar"
-          save={() => run("post", { scale, text }, () => setText(""))}
-        >
-          <textarea
-            aria-label="Mensagem"
-            placeholder="Escreva uma mensagem"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={2000}
-            required
-          />
-        </Form>
-      )}
-    </div>
-  );
-}
+import { Messages } from "./conversations";
+import { Participants } from "./participants";
+import { Month } from "./month";
 export function Schedules({
   today,
   mine = false,
   seeAll,
+  panorama,
 }: {
   today: string;
   mine?: boolean;
+  panorama?: () => void;
   seeAll?: () => void;
 }) {
   const { d, can } = useMinistry();
   const [day, setDay] = useState(today);
-  const [list, setList] = useState(mine);
+  const [view, setView] = useState<"Por dia" | "Lista" | "Calendário">(
+    mine ? "Lista" : "Por dia",
+  );
+  const [past, setPast] = useState(false);
+  const calendar = view === "Calendário";
   const [id, select] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [automatic, generate] = useState(false);
   const [editing, edit] = useState(false);
   const scale = d.scales?.[id];
   const events = Object.entries(d.scales || {})
@@ -62,24 +55,23 @@ export function Schedules({
     .sort((a, b) =>
       (a[1].date + a[1].time).localeCompare(b[1].date + b[1].time),
     );
-  const { offset, days } = monthDays(day);
+
   const visible = events.filter(([, s]) =>
-    list
-      ? mine
-        ? s.date >= today
-        : s.date.startsWith(day.slice(0, 7))
-      : s.date === day,
+    calendar ? s.date === day : past ? s.date < today : s.date >= today,
   );
-  function move(delta: number) {
-    const date = new Date(day + "T12:00");
-    date.setDate(1);
-    date.setMonth(date.getMonth() + delta);
-    setDay(date.toLocaleDateString("sv-SE"));
+  if (!calendar && past) visible.reverse();
+  const grouped = new Map<string, typeof events>();
+  for (const event of events) {
+    const date = event[1].date;
+    if (!grouped.has(date)) grouped.set(date, []);
+    grouped.get(date)!.push(event);
   }
   if (editing && can("plan"))
     return (
       <Editor
-        day={day}
+        today={today}
+        automatic={automatic && !id}
+        day={calendar ? day : today}
         id={id}
         scale={scale}
         close={() => edit(false)}
@@ -106,12 +98,15 @@ export function Schedules({
       <button className="card event" key={key} onClick={() => select(key)}>
         <span className="event-line">
           <span>
-            {list && label + " · "}
+            {view === "Lista" && label + " · "}
             {s.time}
           </span>
-          {list && <span className="relative-day">{relative}</span>}
+          {view === "Lista" && <span className="relative-day">{relative}</span>}
         </span>
-        <span className="event-name">{s.title}</span>
+        <span className="event-name">
+          {s.published === "no" && "Rascunho · "}
+          {s.title}
+        </span>
         <span className="event-line">
           <span>
             {Object.hasOwn(s.people, d.uid)
@@ -129,11 +124,17 @@ export function Schedules({
         </span>
         <span className="event-line">
           <span className="counts">
-            <span title="Confirmados">
-              <FiThumbsUp />{" "}
-              {ids.filter((uid) => s.answers[uid] === "Confirmado").length}/
-              {ids.length}
-            </span>
+            {s.confirmation === "no" ? (
+              <span>
+                <FiUsers /> {ids.length}
+              </span>
+            ) : (
+              <span title="Confirmados">
+                <FiThumbsUp />{" "}
+                {ids.filter((uid) => s.answers[uid] === "Confirmado").length}/
+                {ids.length}
+              </span>
+            )}
             {can("songs") && (
               <span title="Músicas">
                 <FiMusic /> {s.songs.length}
@@ -149,11 +150,13 @@ export function Schedules({
               </span>
             )}
           </span>
-          {ids.includes(d.uid) && (
-            <strong data-confirmed={s.answers[d.uid] === "Confirmado"}>
-              {s.answers[d.uid] || "Pendente"}
-            </strong>
-          )}
+          {ids.includes(d.uid) &&
+            s.confirmation !== "no" &&
+            s.published !== "no" && (
+              <strong data-confirmed={s.answers[d.uid] === "Confirmado"}>
+                {s.answers[d.uid] || "Pendente"}
+              </strong>
+            )}
         </span>
       </button>
     );
@@ -173,88 +176,150 @@ export function Schedules({
       </>
     );
   return (
-    <>
-      {mine ? (
-        <h2>Minhas próximas escalas</h2>
-      ) : (
-        <>
-          <div className="row">
-            <button
-              onClick={() => {
-                setDay(today);
-                setList(false);
-              }}
-            >
-              Hoje
-            </button>
-            <button onClick={() => setList(!list)}>
-              {list ? "Calendário" : "Lista mensal"}
-            </button>
-            {can("plan") && (
+    <div className="schedule-browser">
+      {can("plan") && (
+        <dialog
+          className="scale-sheet"
+          aria-label="Criar escala"
+          ref={dialog}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) dialog.current?.close();
+          }}
+        >
+          <div>
+            {(
+              [
+                ["Nova escala", "Montar a escala manualmente", FiEdit],
+                [
+                  "Gerar escala automática",
+                  "Sugerir membros e músicas com base no histórico",
+                  FiZap,
+                ],
+              ] as const
+            ).map(([title, hint, Icon], i) => (
               <button
-                className="primary"
+                key={title}
+                className="menu-row"
                 onClick={() => {
+                  dialog.current?.close();
+                  generate(i === 1);
                   select("");
                   edit(true);
+                  window.scrollTo(0, 0);
                 }}
               >
-                ＋ Escala
+                <Icon />
+                <span>
+                  {title}
+                  <small>{hint}</small>
+                </span>
               </button>
-            )}
+            ))}
           </div>
-          <div className="card">
-            <div className="row">
-              <button aria-label="Mês anterior" onClick={() => move(-1)}>
-                ‹
-              </button>
-              <strong>
-                {new Date(day + "T12:00").toLocaleDateString("pt-BR", {
-                  month: "long",
-                  year: "numeric",
-                })}
-              </strong>
-              <button aria-label="Próximo mês" onClick={() => move(1)}>
-                ›
-              </button>
-            </div>
-            {!list && (
-              <div className="calendar">
-                {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((x) => (
-                  <span key={x}>{x}</span>
-                ))}
-                {days.map((x, i) => {
-                  const count = events.filter(([, s]) => s.date === x).length;
-                  return (
-                    <button
-                      key={x}
-                      aria-label={localDate(x) + ", " + count + " escalas"}
-                      style={
-                        i === 0 ? { gridColumnStart: offset + 1 } : undefined
-                      }
-                      aria-pressed={x === day}
-                      onClick={() => setDay(x)}
-                    >
-                      {i + 1}
-                      {count > 0 && <i />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+        </dialog>
+      )}
+      <div className="schedule-controls">
+        <div
+          className="schedule-switch"
+          role="group"
+          aria-label="Visualização das escalas"
+        >
+          {(
+            [
+              ["Por dia", FiGrid],
+              ["Lista", FiList],
+              ["Calendário", FiCalendar],
+            ] as const
+          ).map(([name, Icon]) => (
+            <button
+              key={name}
+              aria-pressed={view === name}
+              onClick={() => setView(name)}
+            >
+              <Icon />
+              {name}
+            </button>
+          ))}
+        </div>
+        {calendar ? (
+          <button onClick={() => setDay(today)}>Hoje</button>
+        ) : (
+          <div className="schedule-switch" role="group" aria-label="Período">
+            <button aria-pressed={!past} onClick={() => setPast(false)}>
+              Próximas
+            </button>
+            <button aria-pressed={past} onClick={() => setPast(true)}>
+              Anteriores
+            </button>
           </div>
-          {!list && (
-            <h2>
-              {localDate(day)}
-              {day === today && <small>Hoje</small>}
-            </h2>
-          )}
+        )}
+        {panorama && (
+          <button onClick={panorama}>
+            <FiColumns />
+            Panorama
+          </button>
+        )}
+        {!mine && can("plan") && (
+          <button
+            className="primary add-scale"
+            aria-label="Criar escala"
+            onClick={() => {
+              dialog.current?.showModal();
+            }}
+          >
+            <FiPlus />
+            Escala
+          </button>
+        )}
+      </div>
+      {calendar && (
+        <>
+          <Month
+            day={day}
+            today={today}
+            setDay={setDay}
+            count={(x) => grouped.get(x)?.length ?? 0}
+          />
+          <h2 className="selected-day">
+            {localDate(day)}
+            <small>{dateLabel(day, today).relative}</small>
+          </h2>
         </>
       )}
-      {!visible.length && <p>Nenhuma escala neste período.</p>}
-      {visible.map(renderEvent)}
-    </>
+      {!visible.length && (
+        <p role="status">
+          {calendar
+            ? "Nenhuma escala neste dia."
+            : "Nenhuma escala neste período."}
+        </p>
+      )}
+      {view === "Por dia" ? (
+        Array.from(new Set(visible.map(([, s]) => s.date)), (date) => {
+          const { weekday, month, relative } = dateLabel(date, today);
+          return (
+            <section key={date}>
+              <h2 className="schedule-date">
+                <time dateTime={date}>{date.slice(-2)}</time>
+                <span>
+                  {weekday}
+                  <small>
+                    {month} · {relative}
+                  </small>
+                </span>
+              </h2>
+              <div className="upcoming">
+                {grouped.get(date)?.map(renderEvent)}
+              </div>
+            </section>
+          );
+        })
+      ) : (
+        <div className="schedule-list">{visible.map(renderEvent)}</div>
+      )}
+    </div>
   );
 }
+
 function dateLabel(day: string, today: string) {
   const date = new Date(day + "T12:00");
   const delta = (Date.parse(day) - Date.parse(today)) / 86400000;
@@ -275,6 +340,8 @@ function dateLabel(day: string, today: string) {
   };
 }
 function Editor({
+  today,
+  automatic,
   id,
   day,
   scale: s,
@@ -283,35 +350,113 @@ function Editor({
 }: {
   id: string;
   day: string;
+  today: string;
+  automatic: boolean;
   scale?: Scale;
   close: () => void;
   saved: (id: string) => void;
 }) {
   const { d, run, can } = useMinistry();
-  const [songs, setSongs] = useState(s?.songs || []);
-  const [script, setScript] = useState(s?.script || "");
   const [date, setDate] = useState(s?.date || day);
+  const [page, show] = useState(0);
+  const [spacing, repeat] = useState(0);
+  const [details, describe] = useState(s?.details || "");
+  const [published, publish] = useState(s?.published !== "no");
+  const [confirmation, ask] = useState(s?.confirmation !== "no");
+  const [script, setScript] = useState(s?.script || "");
+  const [initial] = useState(() =>
+    automatic ? suggestScale(d, day) : undefined,
+  );
+  const [songs, setSongs] = useState(s?.songs ?? initial?.songs ?? []);
+  const [team, assign] = useState(s?.people ?? initial?.people ?? {});
+  const [source, setSource] = useState(initial?.source);
+  function suggest(next: string) {
+    const suggestion = suggestScale(d, next);
+    setSongs(suggestion?.songs ?? []);
+    assign(suggestion?.people ?? {});
+    setSource(suggestion?.source);
+  }
+  const moments = script.split("\n").filter((x) => x.trim()).length;
   return (
-    <div className="card">
-      <button onClick={close}>← Cancelar</button>
-      <h2>{s ? "Editar escala" : "Nova escala"}</h2>
-      <Form
-        save={(v, f) => {
+    <div className="scale-editor compact">
+      <div className="page-heading">
+        <button aria-label="Cancelar" onClick={close}>
+          <FiArrowLeft />
+        </button>
+        <h2>{s ? "Editar escala" : "Nova escala"}</h2>
+      </div>
+      <div className="segments">
+        {(
+          [
+            ["Detalhes", FiInfo, null],
+            [
+              "Participantes",
+              FiUsers,
+              Object.values(team).filter(Boolean).length,
+            ],
+            ["Músicas", FiMusic, songs.length],
+            ["Roteiro", FiClock, moments],
+          ] as const
+        ).map(
+          ([name, Icon, count], i) =>
+            (i !== 2 || can("songs")) && (
+              <button
+                key={name}
+                aria-pressed={page === i}
+                onClick={() => show(i)}
+              >
+                <span>
+                  <Icon /> {count}
+                </span>
+                {name}
+              </button>
+            ),
+        )}
+      </div>
+      {automatic && (
+        <small role="status">
+          {source
+            ? "Sugestões de " + localDate(source) + ". Revise antes de salvar."
+            : "Sem histórico anterior. Selecione a equipe e as músicas."}
+        </small>
+      )}
+      <form
+        onInvalidCapture={(e) => {
+          if (page !== 0) {
+            e.preventDefault();
+            show(0);
+            const form = e.currentTarget;
+            requestAnimationFrame(() => form.reportValidity());
+          }
+        }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const f = new FormData(event.currentTarget);
+          const v = Object.fromEntries(f) as Record<string, string>;
+          if (!v.title.trim()) {
+            show(0);
+            return;
+          }
           const people = Object.fromEntries(
             Object.keys(d.members || {})
-              .filter((uid) => v[uid])
-              .map((uid) => [uid, v[uid]]),
+              .filter((uid) => team[uid])
+              .map((uid) => [uid, team[uid]]),
           );
           run(
-            "save",
+            spacing || !published || !confirmation ? "schedule" : "save",
             {
               kind: "scales",
-              id: id || undefined,
+              copies: spacing ? Number(v.copies) : 1,
+              spacing: spacing || 7,
+              ...(id ? { id } : {}),
               body: {
                 title: v.title,
                 time: v.time,
                 date,
-                details: v.details,
+                details,
+                palette: v.palette,
+                published: published ? "yes" : "no",
+                confirmation: confirmation ? "yes" : "no",
                 people,
                 songs,
                 script,
@@ -324,62 +469,163 @@ function Editor({
           );
         }}
       >
-        <Field name="title" label="Encontro" value={s?.title} required />
-        <div className="row">
-          <label>
-            Data
+        <div hidden={page !== 0}>
+          <label className="outlined">
+            <FiType />
             <input
-              type="date"
+              aria-label="Título da escala"
+              name="title"
               required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
+              maxLength={140}
+              pattern=".*\S.*"
+              placeholder="Título da escala"
+              defaultValue={s?.title}
             />
           </label>
-          <Field
-            name="time"
-            label="Horário"
-            type="time"
-            required
-            value={s?.time || "20:00"}
+          <div className="date-time">
+            <label className="outlined">
+              <FiCalendar />
+              <span>Data</span>
+              <input
+                type="date"
+                required
+                value={date}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setDate(next);
+                  if (automatic && next) suggest(next);
+                }}
+              />
+            </label>
+            <label className="outlined">
+              <FiClock />
+              <span>Hora</span>
+              <input
+                type="time"
+                name="time"
+                required
+                defaultValue={s?.time || "20:00"}
+              />
+            </label>
+          </div>
+          {s ? (
+            <small>Alterar data ou horário reinicia as confirmações.</small>
+          ) : (
+            <>
+              <label className="outlined">
+                <FiRepeat />
+                <span>Repetir</span>
+                <select
+                  value={spacing}
+                  onChange={(e) => repeat(Number(e.target.value))}
+                >
+                  <option value={0}>Não se repete</option>
+                  <option value={7}>Semanalmente</option>
+                  <option value={14}>A cada duas semanas</option>
+                </select>
+              </label>
+              {!!spacing && (
+                <label>
+                  Total de escalas, incluindo a primeira
+                  <input
+                    name="copies"
+                    type="number"
+                    min="2"
+                    max="12"
+                    defaultValue="4"
+                    required
+                  />
+                  <small>
+                    A mesma equipe e repertório serão usados em todas as datas.
+                  </small>
+                </label>
+              )}
+            </>
+          )}
+          <label className="outlined">
+            <FiAlignLeft />
+            <textarea
+              rows={1}
+              placeholder="Observações"
+              aria-label="Observações"
+              maxLength={Math.max(500, s?.details.length ?? 0)}
+              value={details}
+              onChange={(e) => describe(e.target.value)}
+            />
+          </label>
+          <small className="counter">{details.length}/500</small>
+          <div className="option-group">
+            <label className="menu-row">
+              <FiEye />
+              <span>
+                Publicar escala
+                <small>
+                  {published
+                    ? "Visível para todos os membros"
+                    : "Rascunho visível para quem gerencia escalas"}
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={published}
+                onChange={(e) => publish(e.target.checked)}
+              />
+            </label>
+            <label className="menu-row">
+              <FiThumbsUp />
+              <span>
+                Pedir confirmação<small>Participantes confirmam presença</small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={confirmation}
+                onChange={(e) => ask(e.target.checked)}
+              />
+            </label>
+          </div>
+          <div className="option-group">
+            <label className="menu-row">
+              <FiGrid />
+              <span>Paleta de cores</span>
+              <input
+                list="palette-options"
+                name="palette"
+                placeholder="Nenhuma"
+                defaultValue={s?.palette}
+                maxLength={100}
+              />
+              <datalist id="palette-options">
+                {[
+                  "Preto e branco",
+                  "Azul e branco",
+                  "Tons terrosos",
+                  "Tons pastel",
+                ].map((color) => (
+                  <option key={color}>{color}</option>
+                ))}
+              </datalist>
+            </label>
+            <button className="menu-row" type="button" onClick={() => show(3)}>
+              <FiClock />
+              <span>Roteiro</span>
+              <small>{moments} itens</small>
+              <FiChevronRight />
+            </button>
+          </div>
+        </div>
+        <div hidden={page !== 1}>
+          <Participants
+            team={team}
+            assign={assign}
+            scale={s}
+            today={today}
+            date={date}
           />
         </div>
-        {s && <small>Alterar data ou horário reinicia as confirmações.</small>}
-        <Field name="details" type="area" label="Detalhes" value={s?.details} />
-        <h3>Participantes</h3>
-        <p>Selecione a função de quem vai participar.</p>
-        {Object.entries(d.members || {}).map(([uid, m]) => (
-          <div key={uid}>
-            <Field
-              name={uid}
-              label={
-                m.name +
-                (m.team ? " · " + m.team : "") +
-                (m.away.includes(date) ? " · Indisponível" : "")
-              }
-              value={s?.people[uid]}
-              options={[
-                ...new Set([
-                  ...m.jobs,
-                  ...d.settings.jobs,
-                  s?.people[uid] || "Participante",
-                ]),
-              ]}
-            />
-            {s && (
-              <label>
-                <input
-                  type="checkbox"
-                  name="absent"
-                  value={uid}
-                  defaultChecked={s.absent.includes(uid)}
-                />{" "}
-                Registrar falta
-              </label>
-            )}
-          </div>
-        ))}
         {can("songs") && (
-          <>
+          <div hidden={page !== 2}>
             <h3>Músicas</h3>
             {songs.map((song, i) => (
               <div className="row" key={song}>
@@ -410,34 +656,40 @@ function Editor({
                   ),
               )}
             </select>
-          </>
+          </div>
         )}
-        <h3>Roteiro</h3>
-        <select
-          aria-label="Aplicar modelo"
-          value=""
-          onChange={(e) => setScript(d.templates![e.target.value].script)}
-        >
-          <option value="" disabled>
-            Usar modelo
-          </option>
-          {Object.entries(d.templates || {}).map(
-            ([key, x]) =>
-              !x.deleted && (
-                <option key={key} value={key}>
-                  {x.title}
-                </option>
-              ),
-          )}
-        </select>
-        <textarea
-          aria-label="Roteiro"
-          rows={5}
-          placeholder="Um momento por linha, com horário"
-          value={script}
-          onChange={(e) => setScript(e.target.value)}
-        />
-      </Form>
+        <div hidden={page !== 3}>
+          <h3>Roteiro</h3>
+          <select
+            aria-label="Aplicar modelo"
+            value=""
+            onChange={(e) => setScript(d.templates![e.target.value].script)}
+          >
+            <option value="" disabled>
+              Usar modelo
+            </option>
+            {Object.entries(d.templates || {}).map(
+              ([key, x]) =>
+                !x.deleted && (
+                  <option key={key} value={key}>
+                    {x.title}
+                  </option>
+                ),
+            )}
+          </select>
+          <textarea
+            aria-label="Roteiro"
+            rows={5}
+            placeholder="Um momento por linha, com horário"
+            value={script}
+            onChange={(e) => setScript(e.target.value)}
+          />
+        </div>
+        <button className="primary float-action">
+          <FiCheck />
+          Salvar
+        </button>
+      </form>
       {s && <Delete id={id} kind="scales" done={() => saved("")} />}
     </div>
   );
@@ -509,7 +761,10 @@ function Detail({
       <small>
         {localDate(s.date)} · {s.time}
       </small>
-      <h2>{s.title}</h2>
+      <h2>
+        {s.published === "no" && "Rascunho · "}
+        {s.title}
+      </h2>
       <div className="actions">
         {[
           "Detalhes",
@@ -535,6 +790,7 @@ function Detail({
       <div className="card">
         {tab === 0 && (
           <>
+            {s.palette && <p>Paleta de cores · {s.palette}</p>}
             <pre>{s.details || "Sem observações."}</pre>
             <div className="actions">
               <a
@@ -555,20 +811,27 @@ function Detail({
             {s.people[d.uid] && (
               <>
                 <h3>
-                  {s.people[d.uid]} · {s.answers[d.uid] || "Pendente"}
+                  {s.people[d.uid]} ·{" "}
+                  {s.confirmation === "no"
+                    ? "Sem confirmação"
+                    : s.answers[d.uid] || "Pendente"}
                 </h3>
-                {can("respond") && (
-                  <div className="actions">
-                    {["Confirmado", "Recusado", "Pendente"].map((answer, i) => (
-                      <button
-                        key={answer}
-                        onClick={() => run("respond", { id, answer })}
-                      >
-                        {["Confirmar", "Recusar", "Deixar pendente"][i]}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {can("respond") &&
+                  s.published !== "no" &&
+                  s.confirmation !== "no" && (
+                    <div className="actions">
+                      {["Confirmado", "Recusado", "Pendente"].map(
+                        (answer, i) => (
+                          <button
+                            key={answer}
+                            onClick={() => run("respond", { id, answer })}
+                          >
+                            {["Confirmar", "Recusar", "Deixar pendente"][i]}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  )}
               </>
             )}
           </>
@@ -604,7 +867,9 @@ function Detail({
                   </span>
                   {s.absent.includes(uid)
                     ? "Falta"
-                    : s.answers[uid] || "Pendente"}
+                    : s.confirmation === "no"
+                      ? "Sem confirmação"
+                      : s.answers[uid] || "Pendente"}
                 </div>
               ))
             : "Nenhum participante.")}

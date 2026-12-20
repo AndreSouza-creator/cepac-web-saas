@@ -27,13 +27,13 @@ export async function login(_: string, form: FormData) {
   if (error?.status === 400 || error?.status === 422)
     return "Confira seu e-mail e sua senha e tente novamente.";
   if (error || !data.session) return unavailable;
-  redirect("/conta");
+  redirect("/conta/louvor");
 }
 
 export async function logout() {
   const client = await sessionClient(true);
   const result = await client?.auth.signOut({ scope: "local" });
-  if (!result || result.error) redirect("/conta?erro=sair");
+  if (!result || result.error) redirect("/conta/louvor?erro=sair");
   redirect("/login");
 }
 

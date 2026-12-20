@@ -1,8 +1,23 @@
+import {
+  FiCamera,
+  FiUserPlus,
+  FiChevronRight,
+  FiUsers,
+  FiBriefcase,
+  FiGrid,
+  FiShield,
+  FiLayers,
+  FiList,
+  FiTrash2,
+  FiLink,
+  FiLock,
+} from "react-icons/fi";
 import { useState } from "react";
 import {
   calendarFile,
   permissions,
   report,
+  type Group,
   type Permission,
 } from "../../../lib/louvor";
 import {
@@ -16,15 +31,18 @@ import {
   useMinistry,
 } from "./shared";
 
+import { Jobs } from "./jobs";
 import { connect } from "./actions";
 export function Profile({
   edit,
   email,
   providers,
+  accountActions,
 }: {
   edit: boolean;
   email: string;
   providers: string[];
+  accountActions: React.ReactNode;
 }) {
   const { d, can, run, notice } = useMinistry();
   const m = d.me;
@@ -42,6 +60,7 @@ export function Profile({
           {email} · {m.birthday}
         </p>
         <p>{m.jobs.join(", ")}</p>
+        {accountActions}
         {can("profile") && (
           <details open={edit}>
             <summary>Editar perfil e indisponibilidade</summary>
@@ -179,17 +198,21 @@ function Role({ id }: { id?: string }) {
     </details>
   );
 }
-export function Settings() {
+export function Settings({ groups = [] }: { groups?: Group[] }) {
+  const [jobs, showJobs] = useState(false);
   const { d, can, run } = useMinistry();
   const [members, show] = useState(false);
+  const [coverOpen, toggleCover] = useState(false);
   const cfg = d.settings;
   const entries = Object.entries(d.members || {});
   const manage = can("access") || can("settings");
   const cover = imageSource(d.cover);
+  if (jobs && can("settings"))
+    return <Jobs groups={groups} close={() => showJobs(false)} />;
   return (
-    <>
+    <div className="group-page">
       {(can("directory") || can("access")) && (
-        <div className="actions">
+        <div className="segments">
           <button aria-pressed={!members} onClick={() => show(false)}>
             Informações
           </button>
@@ -278,174 +301,260 @@ export function Settings() {
         ))
       ) : (
         <>
-          <div className="card">
+          <div className="group-cover">
             <img
               className="cover"
               src={cover || "/fotos/louvor800.webp"}
               referrerPolicy="no-referrer"
               alt=""
             />
-            <h2>{d.name}</h2>
-            {can("invite") && (
-              <button className="primary" onClick={() => run("invite", {})}>
-                ＋ Convidar membro
+            {can("settings") && (
+              <button
+                aria-label="Editar capa e nome"
+                aria-expanded={coverOpen}
+                onClick={() => toggleCover(!coverOpen)}
+              >
+                <FiCamera />
               </button>
             )}
+            <h2>{d.name}</h2>
           </div>
-          {can("settings") && (
-            <details className="card">
-              <summary>Equipes, funções, classificações e módulos</summary>
-              <Form
-                save={(v, f) =>
-                  run("settings", {
-                    name: v.name,
-                    cover: v.cover,
-                    body: {
-                      jobs: lines(v.jobs),
-                      teams: lines(v.teams),
-                      categories: lines(v.categories),
-                      disabled: f.getAll("disabled"),
-                    },
-                  })
-                }
-              >
-                <Field name="name" label="Ministério" required value={d.name} />
-                <ImageField name="cover" label="Capa" value={d.cover} />
-                <p>Use um item por linha.</p>
-                {(["teams", "jobs", "categories"] as const).map((x, i) => (
-                  <Field
-                    key={x}
-                    name={x}
-                    label={["Equipes", "Funções", "Classificações"][i]}
-                    type="area"
-                    value={cfg[x].join("\n")}
-                  />
-                ))}
-                <h3>Desativar módulos para todos</h3>
-                {["scales", "songs", "chat"].map((x, i) => (
-                  <label key={x}>
-                    <input
-                      name="disabled"
-                      type="checkbox"
-                      value={x}
-                      defaultChecked={cfg.disabled.includes(x)}
-                    />
-                    {["Escalas", "Repertório", "Mensagens"][i]}
-                  </label>
-                ))}
-              </Form>
-            </details>
+          {can("settings") && coverOpen && (
+            <Form
+              save={(v) =>
+                run(
+                  "settings",
+                  { name: v.name, cover: v.cover, body: cfg },
+                  () => toggleCover(false),
+                )
+              }
+            >
+              <Field name="name" label="Ministério" required value={d.name} />
+              <ImageField name="cover" label="Capa" value={d.cover} />
+            </Form>
           )}
-          {can("access") && (
-            <>
-              <details className="card">
-                <summary>Administradores</summary>
-                <p>
-                  Administradores gerenciam todos os perfis. Para trocar de
-                  perfil, use a aba Membros.
-                </p>
-                {entries.map(([id, m]) => (
-                  <label key={id}>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={m.role === "admin"}
-                      disabled={id === d.uid}
-                      onChange={(e) => {
-                        if (
-                          confirm(
-                            e.target.checked
-                              ? "Conceder acesso total a " + m.name + "?"
-                              : "Voltar ao perfil de membro?",
-                          )
-                        )
-                          run("member", {
-                            id,
-                            role: e.target.checked ? "admin" : "member",
-                            team: m.team,
-                            jobs: m.jobs,
-                          });
-                      }}
-                    />
-                    {m.name} · {m.jobs.join(", ")}
-                  </label>
-                ))}
-              </details>
-              <details className="card">
-                <summary>Perfis e permissões</summary>
-                <p>
-                  Novos convites usam o perfil {d.roles?.member.name}. Editar
-                  inclui visualizar o módulo correspondente.
-                </p>
-                {Object.keys(d.roles || {}).map((id) => (
-                  <Role key={id} id={id} />
-                ))}
-                <Role />
-              </details>
-            </>
+          {can("invite") && (
+            <button
+              className="menu-row invite"
+              onClick={() => run("invite", {})}
+            >
+              <FiUserPlus />
+              <span>
+                Convidar membros
+                <small>Gerar convite de uso único por 7 dias</small>
+              </span>
+              <FiChevronRight />
+            </button>
           )}
-          {can("settings") && (
-            <details className="card">
-              <summary>Modelos de roteiro</summary>
-              {[
-                ...Object.entries(d.templates || {}).filter(
-                  ([, x]) => !x.deleted,
-                ),
-                ["", undefined] as const,
-              ].map(([id, t]) => (
-                <details key={id}>
-                  <summary>{t?.title || "＋ Criar modelo"}</summary>
-                  <Form
-                    save={(body) =>
-                      run("save", {
-                        kind: "templates",
-                        id: id || undefined,
-                        body,
-                      })
-                    }
+          <div className="management">
+            {can("settings") &&
+              (
+                [
+                  ["teams", "Equipes", FiUsers],
+                  ["jobs", "Funções", FiBriefcase],
+                  ["categories", "Classificações", FiGrid],
+                ] as const
+              ).map(([key, label, Icon]) =>
+                key === "jobs" ? (
+                  <button
+                    key={key}
+                    className="menu-row jobs-link"
+                    onClick={() => showJobs(true)}
                   >
-                    <Field
-                      name="title"
-                      label="Nome"
-                      value={t?.title}
-                      required
-                    />
-                    <Field
-                      name="script"
-                      type="area"
-                      label="Momentos"
-                      value={t?.script}
-                      required
-                    />
-                  </Form>
-                  {id && <Delete id={id} kind="templates" />}
-                </details>
-              ))}
-            </details>
-          )}
-          {can("trash") && (
-            <details className="card">
-              <summary>Lixeira</summary>
-              {(["scales", "songs", "templates"] as const).map(
-                (kind, i) =>
-                  can((["plan", "music", "settings"] as const)[i]) &&
-                  Object.entries(d[kind] || {}).map(
-                    ([id, x]) =>
-                      x.deleted && (
-                        <div className="row" key={id}>
-                          {x.title}
-                          <button onClick={() => run("restore", { kind, id })}>
-                            Restaurar
-                          </button>
-                        </div>
-                      ),
-                  ),
+                    <Icon />
+                    {label}
+                    <FiChevronRight />
+                  </button>
+                ) : (
+                  <details key={key}>
+                    <summary>
+                      <Icon />
+                      {label}
+                      <FiChevronRight />
+                    </summary>
+                    <Form
+                      save={(v) =>
+                        run("settings", {
+                          name: d.name,
+                          cover: d.cover,
+                          body: { ...cfg, [key]: lines(v[key]) },
+                        })
+                      }
+                    >
+                      <Field
+                        name={key}
+                        label="Um item por linha"
+                        type="area"
+                        value={cfg[key].join("\n")}
+                      />
+                    </Form>
+                  </details>
+                ),
               )}
-            </details>
-          )}
+            {can("access") && (
+              <>
+                <details className="card">
+                  <summary>
+                    <FiShield />
+                    Administradores
+                    <FiChevronRight />
+                  </summary>
+                  <p>
+                    Administradores gerenciam todos os perfis. Para trocar de
+                    perfil, use a aba Membros.
+                  </p>
+                  {entries.map(([id, m]) => (
+                    <label key={id}>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={m.role === "admin"}
+                        disabled={id === d.uid}
+                        onChange={(e) => {
+                          if (
+                            confirm(
+                              e.target.checked
+                                ? "Conceder acesso total a " + m.name + "?"
+                                : "Voltar ao perfil de membro?",
+                            )
+                          )
+                            run("member", {
+                              id,
+                              role: e.target.checked ? "admin" : "member",
+                              team: m.team,
+                              jobs: m.jobs,
+                            });
+                        }}
+                      />
+                      {m.name} · {m.jobs.join(", ")}
+                    </label>
+                  ))}
+                </details>
+                <details className="card">
+                  <summary>
+                    <FiLock />
+                    Perfis e permissões
+                    <FiChevronRight />
+                  </summary>
+                  <p>
+                    Novos convites usam o perfil {d.roles?.member.name}. Editar
+                    inclui visualizar o módulo correspondente.
+                  </p>
+                  {Object.keys(d.roles || {}).map((id) => (
+                    <Role key={id} id={id} />
+                  ))}
+                  <Role />
+                </details>
+              </>
+            )}
+            {can("settings") && (
+              <details>
+                <summary>
+                  <FiLayers />
+                  Módulos
+                  <FiChevronRight />
+                </summary>
+                <Form
+                  save={(_, f) =>
+                    run("settings", {
+                      name: d.name,
+                      cover: d.cover,
+                      body: { ...cfg, disabled: f.getAll("disabled") },
+                    })
+                  }
+                >
+                  <p>Desativar módulos para todos</p>
+                  {["scales", "songs", "chat"].map((x, i) => (
+                    <label key={x}>
+                      <input
+                        name="disabled"
+                        type="checkbox"
+                        value={x}
+                        defaultChecked={cfg.disabled.includes(x)}
+                      />
+                      {["Escalas", "Repertório", "Mensagens"][i]}
+                    </label>
+                  ))}
+                </Form>
+              </details>
+            )}
+            {can("settings") && (
+              <details className="card">
+                <summary>
+                  <FiList />
+                  Modelos de roteiro
+                  <FiChevronRight />
+                </summary>
+                {[
+                  ...Object.entries(d.templates || {}).filter(
+                    ([, x]) => !x.deleted,
+                  ),
+                  ["", undefined] as const,
+                ].map(([id, t]) => (
+                  <details key={id}>
+                    <summary>{t?.title || "＋ Criar modelo"}</summary>
+                    <Form
+                      save={(body) =>
+                        run("save", {
+                          kind: "templates",
+                          id: id || undefined,
+                          body,
+                        })
+                      }
+                    >
+                      <Field
+                        name="title"
+                        label="Nome"
+                        value={t?.title}
+                        required
+                      />
+                      <Field
+                        name="script"
+                        type="area"
+                        label="Momentos"
+                        value={t?.script}
+                        required
+                      />
+                    </Form>
+                    {id && <Delete id={id} kind="templates" />}
+                  </details>
+                ))}
+              </details>
+            )}
+            {can("trash") && (
+              <details className="card">
+                <summary>
+                  <FiTrash2 />
+                  Lixeira
+                  <FiChevronRight />
+                </summary>
+                {(["scales", "songs", "templates"] as const).map(
+                  (kind, i) =>
+                    can((["plan", "music", "settings"] as const)[i]) &&
+                    Object.entries(d[kind] || {}).map(
+                      ([id, x]) =>
+                        x.deleted && (
+                          <div className="row" key={id}>
+                            {x.title}
+                            <button
+                              onClick={() => run("restore", { kind, id })}
+                            >
+                              Restaurar
+                            </button>
+                          </div>
+                        ),
+                    ),
+                )}
+              </details>
+            )}
+          </div>
           {can("integrations") && (
-            <details className="card">
-              <summary>Holyrics e tokens de API</summary>
+            <details className="card integrations">
+              <summary>
+                <FiLink />
+                Holyrics e tokens de API
+                <FiChevronRight />
+              </summary>
               <p>
                 Ative o API Server do Holyrics na porta 8091 deste computador.
                 No repertório, abra uma música com letra e escolha Enviar ao
@@ -471,7 +580,7 @@ export function Settings() {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
 

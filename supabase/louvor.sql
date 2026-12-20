@@ -1,13 +1,13 @@
 -- Apenas as funções invocadoras ficam na Data API.
-create schema cepac_louvor;
+create schema if not exists cepac_louvor;
 revoke all on schema cepac_louvor from public;
 grant usage on schema cepac_louvor to authenticated, anon;
-create table cepac_louvor.groups (
+create table if not exists cepac_louvor.groups (
  id uuid primary key default gen_random_uuid(),
  version bigint not null default 0,
  doc jsonb not null
 );
-create table cepac_louvor.keys (
+create table if not exists cepac_louvor.keys (
  hash bytea primary key,
  ministry uuid not null references cepac_louvor.groups on delete cascade,
  kind text not null, expires timestamptz not null
@@ -15,10 +15,10 @@ create table cepac_louvor.keys (
 alter table cepac_louvor.groups enable row level security;
 alter table cepac_louvor.keys enable row level security;
 
-create index louvor_keys_ministry on cepac_louvor.keys(ministry);
+create index if not exists louvor_keys_ministry on cepac_louvor.keys(ministry);
 revoke all on all tables in schema cepac_louvor from public,anon,authenticated;
 
-create function cepac_louvor.strings(items jsonb) returns boolean
+create or replace function cepac_louvor.strings(items jsonb) returns boolean
 language sql immutable set search_path='' as $$
  select case when jsonb_typeof(items)='array' then
   not exists(select from jsonb_array_elements(items) x where jsonb_typeof(x)<>'string')
@@ -26,10 +26,11 @@ language sql immutable set search_path='' as $$
 $$;
 revoke all on function cepac_louvor.strings from public,anon,authenticated;
 
-create function cepac_louvor.run(g uuid, rev bigint, op text, p jsonb)
+create or replace function cepac_louvor.run(g uuid, rev bigint, op text, p jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  u text := auth.uid()::text;
+ copies int:=1; spacing int:=7;
  d jsonb; me jsonb; rights jsonb; admin boolean; v bigint;
  k text := p->>'kind'; i text := coalesce(p->>'id',gen_random_uuid()::text);
  b jsonb := p->'body'; old jsonb; item jsonb; token text; h bytea;
@@ -88,13 +89,22 @@ begin
    if rights ? k or (k='templates' and rights ?| array['settings','plan']) then
     result:=result||jsonb_build_object(k,coalesce((select jsonb_object_agg(key,value) from jsonb_each(d->k)
       where (rights ? 'trash' or not(value ? 'deleted'))
+      and (k<>'scales' or rights ? 'plan' or coalesce(value->>'published','yes')<>'no')
       and (k<>'chat' or coalesce(value->>'scale','')='' or
-       (rights ? 'scales' and d->'scales' ? (value->>'scale') and not(d->'scales'->(value->>'scale') ? 'deleted')))),'{}'::jsonb));
+       (rights ? 'scales' and d->'scales' ? (value->>'scale') and not(d->'scales'->(value->>'scale') ? 'deleted')
+        and (rights ? 'plan' or coalesce(d->'scales'->(value->>'scale')->>'published','yes')<>'no')))),'{}'::jsonb));
    end if;
   end loop;
   return result;
  end if;
  if rev is distinct from v then raise exception 'stale'; end if;
+ if op='schedule' then
+  if k is distinct from 'scales' then raise exception 'invalid'; end if;
+  copies:=coalesce((p->>'copies')::int,1);
+  spacing:=coalesce((p->>'spacing')::int,7);
+  if copies not between 1 and 12 or spacing not in (7,14) or (copies>1 and p ? 'id') then raise exception 'invalid'; end if;
+  op:='save';
+ end if;
  if op='profile' and rights ? 'profile' then
   if coalesce(length(name),0) not between 1 and 80 or not cepac_louvor.strings(p->'away') then raise exception 'invalid'; end if;
   d:=jsonb_set(d,array['members',u],me||jsonb_build_object('name',name,'photo',p->>'photo','birthday',p->>'birthday','away',p->'away','whatsapp',p->>'whatsapp'));
@@ -124,11 +134,13 @@ begin
   delete from cepac_louvor.keys where ministry=g and hash=decode(i,'hex') and kind='token';
   d:=d#-array['tokens',i];
  elsif op='post' and rights ?& array['chat','post'] then
+  if coalesce(p->>'scale','')<>'' and (d->'scales'->(p->>'scale') ? 'deleted' or
+    (d->'scales'->(p->>'scale')->>'published'='no' and not(rights ? 'plan'))) then raise exception 'denied'; end if;
   if coalesce(length(btrim(p->>'text')),0) not between 1 and 2000 or (coalesce(p->>'scale','')<>'' and not(rights ? 'scales' and d->'scales' ? (p->>'scale'))) then raise exception 'invalid'; end if;
   d:=jsonb_set(d,array['chat',gen_random_uuid()::text],jsonb_build_object('author',u,'text',p->>'text','scale',p->>'scale','created',now()));
  elsif op='respond' and rights ?& array['scales','respond'] then
   old:=d->'scales'->i;
-  if old is null or old ? 'deleted' or not(old->'people' ? u) or coalesce(p->>'answer','') not in ('Confirmado','Recusado','Pendente') then raise exception 'invalid'; end if;
+  if old is null or old ? 'deleted' or old->>'published'='no' or old->>'confirmation'='no' or not(old->'people' ? u) or coalesce(p->>'answer','') not in ('Confirmado','Recusado','Pendente') then raise exception 'invalid'; end if;
   d:=jsonb_set(d,array['scales',i,'answers',u],p->'answer');
  elsif op in ('save','delete','restore','import') and k in ('songs','scales','templates') then
   needed:=case k when 'songs' then 'music' when 'scales' then 'plan' else 'settings' end;
@@ -148,10 +160,14 @@ begin
     if not(b ?& array['script','details']) or exists(select from jsonb_each(b->'people') where jsonb_typeof(value)<>'string' or not(d->'members' ? key)) then raise exception 'invalid'; end if;
     perform (b->>'date')::date,(b->>'time')::time;
     if jsonb_typeof(b->'people') is distinct from 'object' or not cepac_louvor.strings(b->'songs') or not cepac_louvor.strings(b->'absent') or coalesce(b->>'date','') !~ '^\d{4}-\d{2}-\d{2}$' or coalesce(b->>'time','') !~ '^\d\d:\d\d$' then raise exception 'invalid'; end if;
-    b:=b||jsonb_build_object('answers',coalesce((select jsonb_object_agg(key,value) from jsonb_each(old->'answers') where b->'people' ? key and old->>'date'=b->>'date' and old->>'time'=b->>'time'),'{}'::jsonb));
+    b:=b||jsonb_build_object('answers',coalesce((select jsonb_object_agg(key,value) from jsonb_each(old->'answers') where coalesce(b->>'confirmation','yes')<>'no' and b->'people' ? key and old->>'date'=b->>'date' and old->>'time'=b->>'time'),'{}'::jsonb));
     if not(rights ? 'songs') then b:=b||jsonb_build_object('songs',coalesce(old->'songs','[]')); end if;
    end if;
    d:=jsonb_set(d,array[k,i],b-'deleted');
+   for n in 1..(copies-1) loop
+    d:=jsonb_set(d,array[k,gen_random_uuid()::text],(b-'deleted')||jsonb_build_object(
+     'date',to_char((b->>'date')::date + n*spacing,'YYYY-MM-DD'),'answers','{}'::jsonb,'absent','[]'::jsonb));
+   end loop;
   else raise exception 'invalid'; end if;
  else raise exception 'denied'; end if;
  update cepac_louvor.groups set doc=d,version=v+1 where id=g;
@@ -159,15 +175,15 @@ begin
 end $$;
 revoke all on function cepac_louvor.run from public, anon;
 grant execute on function cepac_louvor.run to authenticated;
-create function public.louvor(g uuid, rev bigint, op text, p jsonb)
+create or replace function public.louvor(g uuid, rev bigint, op text, p jsonb)
 returns jsonb language sql security invoker set search_path='' as $$ select cepac_louvor.run(g,rev,op,p) $$;
 revoke all on function public.louvor from public,anon;
 grant execute on function public.louvor to authenticated;
 
-create function cepac_louvor.feed(secret text) returns jsonb language sql stable security definer set search_path='' as $$
+create or replace function cepac_louvor.feed(secret text) returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('name',doc->'name',
  'songs',(select jsonb_object_agg(key,value) from jsonb_each(doc->'songs') where not(value ? 'deleted')),
- 'scales',(select jsonb_object_agg(key,jsonb_build_object('title',value->'title','date',value->'date','time',value->'time','songs',value->'songs','script',value->'script')) from jsonb_each(doc->'scales') where not(value ? 'deleted')))
+ 'scales',(select jsonb_object_agg(key,jsonb_build_object('title',value->'title','date',value->'date','time',value->'time','songs',value->'songs','script',value->'script')) from jsonb_each(doc->'scales') where not(value ? 'deleted') and coalesce(value->>'published','yes')<>'no'))
  from cepac_louvor.groups join cepac_louvor.keys on ministry=id
  where kind='token' and expires>now() and hash=sha256(convert_to(secret,'UTF8'))
  and not(doc->'settings'->'disabled' ?| array['songs','scales'])
@@ -175,6 +191,6 @@ create function cepac_louvor.feed(secret text) returns jsonb language sql stable
 $$;
 revoke all on function cepac_louvor.feed from public;
 grant execute on function cepac_louvor.feed to anon,authenticated;
-create function public.louvor_feed(secret text) returns jsonb language sql stable security invoker set search_path='' as $$ select cepac_louvor.feed(secret) $$;
+create or replace function public.louvor_feed(secret text) returns jsonb language sql stable security invoker set search_path='' as $$ select cepac_louvor.feed(secret) $$;
 revoke all on function public.louvor_feed from public;
 grant execute on function public.louvor_feed to anon,authenticated;

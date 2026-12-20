@@ -59,3 +59,23 @@ begin
  assert not(public.louvor(g,null,'read','{}') ? 'songs');
  begin perform public.louvor(g,8,'save','{"kind":"songs","body":{"title":"C"}}'); raise exception 'unexpected' using errcode='22000'; exception when raise_exception then assert sqlerrm='denied'; end;
 end $$;
+
+do $$
+declare a text:=gen_random_uuid()::text; b text:=gen_random_uuid()::text; g uuid; code text; s text; t text;
+begin
+ perform set_config('request.jwt.claim.sub',a,true);
+ g:=(public.louvor(null,null,'create','{"group":"Teste","name":"A"}')#>>'{}')::uuid;
+ code:=public.louvor(g,0,'invite','{}')#>>'{}';
+ perform set_config('request.jwt.claim.sub',b,true);
+ perform public.louvor(null,null,'join',jsonb_build_object('code',code,'name','B'));
+ perform set_config('request.jwt.claim.sub',a,true);
+ s:=public.louvor(g,2,'schedule',jsonb_build_object('kind','scales','copies',3,'spacing',14,'body',jsonb_build_object('title','Privado','published','no','script','','details','','date','2026-12-16','time','20:00','people',jsonb_build_object(b,'Vocal'),'songs','[]'::jsonb,'absent','[]'::jsonb)))#>>'{}';
+ assert (select array_agg(value->>'date' order by value->>'date') from jsonb_each(public.louvor(g,null,'read','{}')->'scales'))=array['2026-12-16','2026-12-30','2027-01-13'];
+ perform public.louvor(g,3,'post',jsonb_build_object('scale',s,'text','Privado'));
+ t:=public.louvor(g,4,'token','{"name":"Teste"}')#>>'{}';
+ assert coalesce(public.louvor_feed(t)->>'scales','')='';
+ perform set_config('request.jwt.claim.sub',b,true);
+ assert public.louvor(g,null,'read','{}')->'scales'='{}'::jsonb;
+ assert public.louvor(g,null,'read','{}')->'chat'='{}'::jsonb;
+ begin perform public.louvor(g,5,'respond',jsonb_build_object('id',s,'answer','Confirmado')); raise exception 'unexpected' using errcode='22000'; exception when raise_exception then assert sqlerrm='invalid'; end;
+end $$;

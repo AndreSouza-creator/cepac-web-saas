@@ -1,4 +1,5 @@
 "use client";
+import { changeTheme } from "./conta/aparencia/actions";
 import { advance, keyCommand, type SlideState } from "../lib/carousel";
 import { useReducer, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -16,7 +17,8 @@ import type { Highlight } from "../lib/store";
 import { Photo } from "./photo";
 
 export function ThemeToggle() {
-  function toggle() {
+  const [saving, setSaving] = useState(false);
+  async function toggle() {
     const root = document.documentElement;
     const current =
       root.dataset.theme ??
@@ -24,6 +26,18 @@ export function ThemeToggle() {
         ? "dark"
         : "light");
     const theme = current === "dark" ? "light" : "dark";
+    if (root.dataset.profile) {
+      setSaving(true);
+      try {
+        if (!(await changeTheme(theme))) throw Error();
+        root.dataset.theme = theme;
+      } catch {
+        window.alert("Não foi possível salvar o tema. Tente novamente.");
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     root.dataset.theme = theme;
     try {
       localStorage.setItem("cepac-theme", theme);
@@ -33,7 +47,12 @@ export function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="theme-toggle" onClick={toggle}>
+    <button
+      type="button"
+      className="theme-toggle"
+      disabled={saving}
+      onClick={toggle}
+    >
       <span className="to-dark" aria-label="Ativar tema escuro" role="img">
         <FiMoon aria-hidden="true" />
       </span>
@@ -102,9 +121,9 @@ export function Menu({ links }: { links: [string, string][] }) {
         ))}
         <a
           className="btn member-link"
-          href="/conta"
+          href="/conta/louvor"
           onClick={() => set(false)}
-          aria-current={path === "/conta" ? "page" : undefined}
+          aria-current={path === "/conta/louvor" ? "page" : undefined}
         >
           Área do membro
         </a>

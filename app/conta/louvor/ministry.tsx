@@ -1,9 +1,11 @@
 "use client";
 import "./ministry.css";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   FiCalendar,
+  FiCheck,
+  FiCopy,
   FiHome,
   FiMessageCircle,
   FiMusic,
@@ -14,17 +16,21 @@ import {
   FiChevronDown,
   FiSettings,
   FiBell,
+  FiX,
+  FiMoreVertical,
   FiBarChart2,
   FiGrid,
   FiUserMinus,
 } from "react-icons/fi";
 import { MdOutlineCake, MdOutlineCampaign } from "react-icons/md";
+import { Logo } from "../../logo";
 import { ThemeToggle } from "../../controls";
 import { Dashboard, GroupImage } from "./dashboard";
 import type { Group, MinistryData, Permission } from "../../../lib/louvor";
 import { change } from "./actions";
 import { Avatar, Context, Field, Form, type Run } from "./shared";
-import { Schedules, Messages } from "./schedules";
+import { Messages, Availability } from "./conversations";
+import { Schedules } from "./schedules";
 import { Repertoire } from "./songs";
 import { Settings, Profile } from "./settings";
 const tabs = [
@@ -34,14 +40,80 @@ const tabs = [
   ["Mensagens", FiMessageCircle],
   ["Ministério", FiUsers],
 ] as const;
+type GeneratedCode = { kind: "invite" | "token"; value: string };
+
+function CodeDialog({
+  code,
+  dismiss,
+}: {
+  code: GeneratedCode;
+  dismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
+  const invite = code.kind === "invite";
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code.value);
+      setCopy("done");
+    } catch {
+      setCopy("failed");
+    }
+  }
+
+  return (
+    <dialog
+      className="code-dialog"
+      ref={dialog}
+      onClose={dismiss}
+      aria-labelledby="code-title"
+      aria-describedby="code-validity"
+    >
+      <div className="code-heading">
+        <h2 id="code-title">
+          {invite ? "Convite criado" : "Token de leitura criado"}
+        </h2>
+        <button
+          aria-label="Fechar aviso"
+          onClick={() => dialog.current?.close()}
+        >
+          <FiX />
+        </button>
+      </div>
+      <p id="code-validity">
+        {invite ? "Uso único · Válido por 7 dias" : "Válido por 90 dias"}
+      </p>
+      <code tabIndex={0}>{code.value}</code>
+      <button className="primary" onClick={copyCode}>
+        {copy === "done" ? <FiCheck /> : <FiCopy />}
+        <span role="status">
+          {copy === "done" ? "Código copiado" : "Copiar código"}
+        </span>
+      </button>
+      {copy === "failed" && (
+        <p role="alert">Selecione o código acima e copie manualmente.</p>
+      )}
+    </dialog>
+  );
+}
+
 export default function Ministry({
   groups,
+  accountActions,
+  logoutError,
   data: d,
   email,
   providers,
   today,
 }: {
   groups: Group[];
+  accountActions: React.ReactNode;
+  logoutError: boolean;
   data: MinistryData | null;
   email: string;
   providers: string[];
@@ -51,12 +123,14 @@ export default function Ministry({
   const [pending, start] = useTransition();
   const [tab, setTab] = useState("Início");
   const [menu, showMenu] = useState(false);
-  const [message, notice] = useState("");
-  const [secret, setSecret] = useState("");
+  const [message, notice] = useState(
+    logoutError ? "Não foi possível sair. Tente novamente." : "",
+  );
+  const [secret, setSecret] = useState<GeneratedCode | null>(null);
   const can = (p: Permission) => !!d?.rights.includes(p);
   const run: Run = async (op, payload, done) => {
     notice("");
-    setSecret("");
+    setSecret(null);
     start(async () => {
       try {
         const result = await change(
@@ -74,13 +148,7 @@ export default function Ministry({
           return;
         }
         if (op === "token" || op === "invite")
-          setSecret(
-            (op === "token"
-              ? "Token de leitura · 90 dias"
-              : "Convite de uso único · 7 dias") +
-              "\n" +
-              result.value,
-          );
+          setSecret({ kind: op, value: result.value });
         else notice("Alterações salvas.");
         done?.(result.value);
         router.refresh();
@@ -93,13 +161,18 @@ export default function Ministry({
     showMenu(false);
     setTab(name);
     notice("");
-    setSecret("");
+    setSecret(null);
     window.scrollTo(0, 0);
   };
   const extras = [
     ["Visão geral", FiGrid, "Início", true],
     ["Avisos", MdOutlineCampaign, "Mensagens", can("chat")],
-    ["Indisponibilidades", FiUserMinus, "Indisponibilidades", can("profile")],
+    [
+      "Indisponibilidades",
+      FiUserMinus,
+      "Indisponibilidades",
+      can("profile") || can("plan") || can("access"),
+    ],
     ["Panorama de escalas", FiBarChart2, "Panorama de escalas", can("scales")],
     ["Aniversariantes", MdOutlineCake, "Aniversariantes", can("directory")],
   ] as const;
@@ -107,6 +180,7 @@ export default function Ministry({
     <div className={d ? "louvor workspace" : "louvor"}>
       {d && (
         <aside className={menu ? "rail expanded" : "rail"}>
+          <Logo />
           <button className="identity" onClick={() => switchTab("Perfil")}>
             <Avatar person={d.me} />
             <span>
@@ -138,15 +212,21 @@ export default function Ministry({
             {extras.map(
               ([label, Icon, target, allowed]) =>
                 allowed && (
-                  <button key={label} onClick={() => switchTab(target)}>
+                  <button
+                    key={label}
+                    aria-current={
+                      tab === target && label === target ? "page" : undefined
+                    }
+                    onClick={() => switchTab(target)}
+                  >
                     <Icon />
                     {label}
                   </button>
                 ),
             )}
-            <a href="/conta">
+            <a href="/">
               <FiArrowLeft />
-              Minha conta
+              Site da CEPAC
             </a>
             <button onClick={() => router.refresh()}>
               <FiRefreshCw />
@@ -173,7 +253,19 @@ export default function Ministry({
             >
               <Avatar person={d.me} />
             </button>
-            <h1>{tab}</h1>
+            {tab === "Indisponibilidades" && (
+              <button
+                className="close-away"
+                aria-label="Fechar indisponibilidades"
+                onClick={() => switchTab("Início")}
+              >
+                <FiX />
+              </button>
+            )}
+            <div className="module-title">
+              <span className="label">Louvor</span>
+              <h1>{tab}</h1>
+            </div>
             <div className="tools">
               <div className="group-select">
                 <GroupImage group={d} />
@@ -194,58 +286,64 @@ export default function Ministry({
                   <option value="">+ Criar ou entrar</option>
                 </select>
               </div>
-              {can("chat") && (
+              {tab === "Ministério" && (
                 <button
-                  aria-label="Avisos"
-                  onClick={() => switchTab("Mensagens")}
+                  aria-label="Atualizar ministério"
+                  onClick={() => router.refresh()}
                 >
-                  <FiBell />
+                  <FiRefreshCw />
                 </button>
+              )}
+              {tab === "Ministério" || tab === "Mensagens" ? (
+                <details className="more-menu">
+                  <summary aria-label="Mais opções">
+                    <FiMoreVertical />
+                  </summary>
+                  <div>
+                    <button onClick={() => router.refresh()}>Atualizar</button>
+                    <button onClick={() => switchTab("Perfil")}>
+                      Meu perfil
+                    </button>
+                    <button onClick={() => switchTab("Configurações")}>
+                      Configurações
+                    </button>
+                  </div>
+                </details>
+              ) : (
+                tab !== "Indisponibilidades" &&
+                can("chat") && (
+                  <button
+                    aria-label="Avisos"
+                    onClick={() => switchTab("Mensagens")}
+                  >
+                    <FiBell />
+                  </button>
+                )
               )}
             </div>
           </div>
         ) : (
           <>
             <div className="row">
-              <a href="/conta">
-                <FiArrowLeft /> Minha conta
+              <a href="/">
+                <FiArrowLeft /> Site da CEPAC
               </a>
               <ThemeToggle />
             </div>
+            <Logo />
+            <span className="label">Louvor</span>
             <h1>Ministérios</h1>
           </>
         )}
         <div className={tab === "Início" && d ? "home" : "content"}>
-          {(pending || message || secret) && (
+          {secret && !pending && (
+            <CodeDialog code={secret} dismiss={() => setSecret(null)} />
+          )}
+          {(pending || message) && (
             <div className="notice" role="status">
-              {pending ? (
-                "Salvando…"
-              ) : secret ? (
-                <>
-                  <pre>{secret}</pre>
-                  <button
-                    onClick={() =>
-                      navigator.clipboard.writeText(secret.split("\n")[1]).then(
-                        () => notice("Copiado."),
-                        () => notice("Selecione e copie o código."),
-                      )
-                    }
-                  >
-                    Copiar código
-                  </button>{" "}
-                  {message}
-                </>
-              ) : (
-                message
-              )}{" "}
+              {pending ? "Salvando…" : message}
               {!pending && (
-                <button
-                  aria-label="Fechar aviso"
-                  onClick={() => {
-                    notice("");
-                    setSecret("");
-                  }}
-                >
+                <button aria-label="Fechar aviso" onClick={() => notice("")}>
                   ×
                 </button>
               )}
@@ -275,11 +373,15 @@ export default function Ministry({
                     <Field name="group" label="Nome do ministério" required />
                   </Form>
                 </div>
+                <div className="card">{accountActions}</div>
               </>
             ) : (
               <Context.Provider value={{ d, can, run, notice }}>
                 {tab === "Escalas" && can("scales") && (
-                  <Schedules today={today} />
+                  <Schedules
+                    today={today}
+                    panorama={() => switchTab("Panorama de escalas")}
+                  />
                 )}
                 {[
                   "Início",
@@ -299,15 +401,18 @@ export default function Ministry({
                 )}
                 {tab === "Repertório" && can("songs") && <Repertoire />}
                 {tab === "Mensagens" && can("chat") && <Messages />}
-                {tab === "Ministério" && <Settings />}
-                {["Perfil", "Configurações", "Indisponibilidades"].includes(
-                  tab,
-                ) && (
+                {tab === "Ministério" && <Settings groups={groups} />}
+                {tab === "Indisponibilidades" &&
+                  (can("profile") || can("plan") || can("access")) && (
+                    <Availability today={today} />
+                  )}
+                {["Perfil", "Configurações"].includes(tab) && (
                   <Profile
                     key={tab}
-                    edit={tab === "Indisponibilidades"}
+                    edit={false}
                     email={email}
                     providers={providers}
+                    accountActions={accountActions}
                   />
                 )}
               </Context.Provider>

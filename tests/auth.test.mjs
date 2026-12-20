@@ -7,7 +7,11 @@ const require = createRequire(import.meta.url);
 const { login, logout } = require("../.test-build/app/login/actions.js");
 const Account = require("../.test-build/app/conta/page.js").default;
 const { sessionClient } = require("../.test-build/lib/session.js");
-const account = () => Account({ searchParams: Promise.resolve({}) });
+// Isola o componente cliente e seu CSS ao testar a página no Node.
+const view = require.resolve("../.test-build/app/conta/louvor/ministry.js");
+require.cache[view] = { loaded: true, exports: () => null };
+const ministry = require("../.test-build/app/conta/louvor/page.js").default;
+const account = () => ministry({ searchParams: Promise.resolve({}) });
 const redirects = (path) => (error) => error.digest?.includes(";" + path + ";");
 
 test("conta protegida, login, renovação e saída com Supabase simulado", async (t) => {
@@ -26,6 +30,8 @@ test("conta protegida, login, renovação e saída com Supabase simulado", async
   let renewed = false;
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const path = new URL(url).pathname;
+    if (path === "/rest/v1/rpc/louvor") return Response.json([]);
+    if (path === "/rest/v1/cepac_superadmins") return Response.json([]);
     if (path === "/auth/v1/user") return Response.json(user);
     if (path === "/auth/v1/logout") return new Response(null, { status: 204 });
     assert.equal(path, "/auth/v1/token");
@@ -43,15 +49,21 @@ test("conta protegida, login, renovação e saída com Supabase simulado", async
   });
 
   await assert.rejects(account(), redirects("/login"));
+  assert.throws(Account, redirects("/conta/louvor"));
   const form = new FormData();
   form.set("email", user.email);
   form.set("password", "errada");
   assert.match(await login("", form), /Confira/);
   assert.equal(jar.size, 0);
   form.set("password", "senha de teste");
-  await assert.rejects(login("", form), redirects("/conta"));
+  await assert.rejects(login("", form), redirects("/conta/louvor"));
   assert.equal([...jar.values()][0].options.httpOnly, true);
-  assert.ok(renderToStaticMarkup(await account()).includes(user.email));
+  const { props } = await account();
+  assert.equal(props.email, user.email);
+  const html = renderToStaticMarkup(props.accountActions);
+  assert.match(html, /Sair desta conta/);
+  assert.match(html, /Minha aparência/);
+  assert.doesNotMatch(html, /Padrões da plataforma/);
   const client = await sessionClient(true);
   const { data } = await client.auth.refreshSession();
   assert.equal(data.session?.access_token, "updated");

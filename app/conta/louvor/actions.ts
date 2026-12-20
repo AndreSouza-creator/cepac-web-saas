@@ -27,6 +27,7 @@ export async function change(
       "remove",
       "settings",
       "save",
+      "schedule",
       "import",
       "delete",
       "restore",

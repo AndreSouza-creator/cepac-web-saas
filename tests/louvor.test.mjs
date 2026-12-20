@@ -100,12 +100,49 @@ test("telas respeitam as permissões de leitura e gestão", () => {
   }
   assert.match(page(Schedules, false), /Culto de quarta/);
   assert.match(page(Schedules, false), /Confirmado/);
+  for (const label of [
+    "Por dia",
+    "Lista",
+    "Calendário",
+    "Próximas",
+    "Anteriores",
+  ]) {
+    assert.ok(page(Schedules, false).includes(label));
+  }
   for (const [component, pattern] of [
-    [Schedules, /＋ Escala/],
+    [Schedules, /aria-label="Criar escala"/],
     [Settings, /Perfis e permissões/],
+    [Settings, /jobs-link/],
     [Repertoire, /Adicionar música/],
   ]) {
     assert.doesNotMatch(page(component, false), pattern);
     assert.match(page(component, true), pattern);
   }
+});
+
+test("sugestão usa o mesmo dia da semana e ignora indisponíveis, recusas, faltas e itens excluídos", () => {
+  const { suggestScale } = require("../.test-build/lib/louvor.js");
+  const date = "2026-12-16";
+  const base = {
+    date: "2026-12-09",
+    people: { a: "Vocal", b: "Baixo", c: "Vocal", d: "Bateria" },
+    absent: ["d"],
+    answers: { c: "Recusado" },
+    songs: ["x", "y"],
+  };
+  const data = {
+    members: { a: { away: [] }, b: { away: [date] }, c: {}, d: {} },
+    songs: { x: {}, y: { deleted: true } },
+    scales: {
+      a: base,
+      b: { ...base, date: "2026-12-15", people: {} },
+      c: { ...base, date: "2026-12-16", published: "no" },
+    },
+  };
+  assert.deepEqual(suggestScale(data, date), {
+    source: base.date,
+    people: { a: "Vocal" },
+    songs: ["x"],
+  });
+  assert.equal(suggestScale(data, "2026-12-01"), undefined);
 });

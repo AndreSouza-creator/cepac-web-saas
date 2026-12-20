@@ -1,3 +1,11 @@
+import {
+  FiPlus,
+  FiChevronRight,
+  FiSearch,
+  FiUpload,
+  FiX,
+} from "react-icons/fi";
+import { SiDeezer } from "react-icons/si";
 import { useState } from "react";
 import { parseSongs, safeLink, type Song } from "../../../lib/louvor";
 import { Avatar, Delete, Field, Form, useMinistry } from "./shared";
@@ -77,6 +85,7 @@ export function SongRow({ song, index }: { song: Song; index?: number }) {
 export function Repertoire() {
   const { d, can, run, notice } = useMinistry();
   const [edit, setEdit] = useState<{ id?: string; song: Song }>();
+  const [adding, add] = useState(false);
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<Song[]>([
     { title: "Bondade de Deus", artist: "Isaías Saad" },
@@ -96,13 +105,14 @@ export function Repertoire() {
     const s = edit.song;
     return (
       <div className="card">
-        <button onClick={() => setEdit(undefined)}>← Repertório</button>
+        <button onClick={() => setEdit(undefined)}>← Voltar</button>
         <h2>{edit.id ? "Editar" : "Adicionar"} música</h2>
         <Form
           save={(body) =>
-            run("save", { kind: "songs", id: edit.id, body }, () =>
-              setEdit(undefined),
-            )
+            run("save", { kind: "songs", id: edit.id, body }, () => {
+              setEdit(undefined);
+              add(false);
+            })
           }
         >
           <Field name="title" label="Título" required value={s.title} />
@@ -138,6 +148,115 @@ export function Repertoire() {
       </div>
     );
   }
+  if (adding && can("music"))
+    return (
+      <div className="song-add compact">
+        <div className="page-heading">
+          <button aria-label="Fechar" onClick={() => add(false)}>
+            <FiX />
+          </button>
+          <h2>Adicionar música</h2>
+        </div>
+        <h3>Buscar</h3>
+        <div className="card">
+          <div className="music-brand">
+            <SiDeezer /> Deezer <FiPlus />
+            <img width="24" height="24" src="/mobile.webp" alt="CEPAC" />
+          </div>
+          <p>
+            Pesquise pelo título ou artista para encontrar a música desejada e
+            acelerar o cadastro.
+          </p>
+          <form
+            className="composer"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (loading) return;
+              const term = String(new FormData(e.currentTarget).get("term"));
+              setLoading(true);
+              try {
+                const r = await searchMusic(d.id, term);
+                setResults(r ?? []);
+                if (!r) notice("Busca indisponível. Use o cadastro manual.");
+              } catch {
+                notice("Falha na busca. Tente novamente.");
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            <input
+              type="search"
+              name="term"
+              aria-label="Título ou artista"
+              required
+              minLength={2}
+              maxLength={120}
+              placeholder="Pesquisar"
+            />
+            <button
+              className="primary"
+              aria-label="Buscar no Deezer"
+              disabled={loading}
+            >
+              <FiSearch />
+            </button>
+          </form>
+        </div>
+        <h3>{loading ? "Buscando…" : "Sugestões"}</h3>
+        {!results.length && <p>Nenhuma sugestão disponível.</p>}
+        <div className="song-rail">
+          {results.map((song, i) => (
+            <button key={i} onClick={() => setEdit({ song })}>
+              <span>
+                <Avatar person={song} />
+                <span>
+                  {song.title}
+                  <small>{song.artist}</small>
+                </span>
+              </span>
+              <span>
+                Adicionar ao repertório <FiChevronRight />
+              </span>
+            </button>
+          ))}
+        </div>
+        <button
+          className="menu-row"
+          onClick={() => setEdit({ song: { title: "" } })}
+        >
+          <FiPlus />
+          <span>Cadastrar manualmente</span>
+          <FiChevronRight />
+        </button>
+        <details className="import-songs">
+          <summary className="menu-row">
+            <FiUpload />
+            <span>Importar músicas</span>
+            <FiChevronRight />
+          </summary>
+          <p>
+            Até 200 linhas em TXT ou CSV, separadas por ponto e vírgula ou
+            tabulação. Use título, artista, tom, vídeo e classificação, nessa
+            ordem.
+          </p>
+          <Form
+            label="Importar"
+            save={async (_, f) => {
+              const file = f.get("file") as File;
+              const body = file.size <= 300000 && parseSongs(await file.text());
+              if (!body)
+                return notice(
+                  "Confira as colunas e o tamanho do arquivo (até 300 KB).",
+                );
+              run("import", { kind: "songs", body }, () => add(false));
+            }}
+          >
+            <input required type="file" name="file" accept=".csv,.txt,.tsv" />
+          </Form>
+        </details>
+      </div>
+    );
   return (
     <>
       <input
@@ -147,61 +266,11 @@ export function Repertoire() {
         onChange={(e) => setTerm(e.target.value)}
       />
       {can("music") && (
-        <details className="card">
-          <summary>＋ Adicionar música</summary>
-          <Form
-            label={loading ? "Buscando…" : "Buscar no Deezer"}
-            save={async (v) => {
-              setLoading(true);
-              try {
-                const r = await searchMusic(d.id, v.term);
-                setResults(r || []);
-                if (!r) notice("Busca indisponível. Use o cadastro manual.");
-              } finally {
-                setLoading(false);
-              }
-            }}
-          >
-            <Field name="term" label="Título ou artista" required />
-          </Form>
-          <h3>Sugestões</h3>
-          {!results.length && <p>Nenhuma sugestão disponível.</p>}
-          {results.map((song, i) => (
-            <button className="row" key={i} onClick={() => setEdit({ song })}>
-              <Avatar person={song} />
-              {song.title} · {song.artist} ＋
-            </button>
-          ))}
-          <button
-            className="primary"
-            onClick={() => setEdit({ song: { title: "" } })}
-          >
-            Cadastrar manualmente
-          </button>
-          <details>
-            <summary>Importar músicas</summary>
-            <p>
-              Até 200 linhas em TXT ou CSV, separadas por ponto e vírgula ou
-              tabulação. Use título, artista, tom, vídeo e classificação, nessa
-              ordem.
-            </p>
-            <Form
-              label="Importar"
-              save={async (_, f) => {
-                const file = f.get("file") as File;
-                const body =
-                  file.size <= 300000 && parseSongs(await file.text());
-                if (!body)
-                  return notice(
-                    "Confira as colunas e o tamanho do arquivo (até 300 KB).",
-                  );
-                run("import", { kind: "songs", body });
-              }}
-            >
-              <input required type="file" name="file" accept=".csv,.txt,.tsv" />
-            </Form>
-          </details>
-        </details>
+        <button className="menu-row" onClick={() => add(true)}>
+          <FiPlus />
+          <span>Adicionar música</span>
+          <FiChevronRight />
+        </button>
       )}
       <h2>Músicas · {songs.length}</h2>
       {songs.map(([id, song]) => (
